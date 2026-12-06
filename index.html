@@ -209,6 +209,9 @@
             .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 998; display: none; }
             .sidebar-overlay.active { display: block; }
             .chip .chip-label { display: none; }
+            .composer-bar { gap: 5px; }
+            .composer-bar .chip { padding: 0 10px; gap: 4px; }
+            #model-chip { font-size: 12px; padding: 0 9px; }
             .model-wrap { position: static; }
             .popover { left: 0; right: 0; width: auto; }
         }
@@ -259,6 +262,29 @@
         .v-btn.end { background: #e5484d; border-color: #e5484d; color: #fff; }
         .v-note { font-size: 11.5px; color: var(--text-muted); text-align: center; margin-top: 12px; max-width: 420px; line-height: 1.4; }
         .v-foot { display: flex; flex-direction: column; align-items: center; }
+
+        /* ---------- Rex Work ---------- */
+        details.work { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-sidebar); padding: 9px 13px; font-size: 0.92em; }
+        details.work summary { cursor: pointer; list-style: none; font-weight: 600; user-select: none; display: flex; align-items: center; gap: 8px; }
+        details.work summary::-webkit-details-marker { display: none; }
+        details.work summary::before { content: "▸"; color: var(--text-muted); }
+        details.work[open] summary::before { content: "▾"; }
+        .work-body { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; color: var(--text-muted); }
+        .work-h { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+        .work-q { margin: 3px 0; line-height: 1.5; }
+        .work-q b { color: var(--text-main); font-weight: 600; }
+        .work-step { display: flex; align-items: center; gap: 8px; margin: 4px 0; color: var(--text-main); }
+        .work-step.pending { color: var(--text-muted); }
+        .work-step .ico { width: 14px; text-align: center; flex-shrink: 0; display: inline-flex; justify-content: center; }
+        .work-issue { margin: 3px 0 3px 22px; line-height: 1.45; }
+        @media (max-width: 400px) {
+            .composer { padding: 10px 10px 8px; }
+            .composer-bar { gap: 3px; }
+            .composer-bar .chip { padding: 0 8px; }
+            .icon-btn { width: 30px; }
+            #model-chip { font-size: 11.5px; padding: 0 8px; }
+        }
+        @media (max-width: 340px) { #model-chip > span:last-child { display: none; } }
     </style>
 </head>
 <body>
@@ -311,6 +337,7 @@
                         <input type="file" id="file-uploader" accept="image/*" style="display: none;">
                         <button class="icon-btn" id="attach-btn" title="Attach an image">+</button>
                         <button class="chip" id="search-toggle" aria-pressed="false" title="Web search"><span>🌐</span><span class="chip-label">Search</span></button>
+                        <button class="chip" id="work-toggle" aria-pressed="false" title="Rex Work"><span>🛠️</span><span class="chip-label">Work</span></button>
                         <button class="chip" id="mic-btn" title="Talk to Rex (voice chat)"><span>🎙️</span><span class="chip-label">Voice</span></button>
                         <span class="spacer"></span>
                         <div class="model-wrap">
@@ -323,7 +350,7 @@
                                 </div>
                                 <div class="pop-title"><span>Effort</span><b id="effort-value">Medium</b></div>
                                 <input type="range" id="effort-slider" min="0" max="2" step="1" value="1">
-                                <div class="slider-labels"><span id="sl-0">Low</span><span id="sl-1">Medium</span><span id="sl-2">High</span></div>
+                                <div class="slider-labels"><span>Low</span><span>Medium</span><span>High</span></div>
                                 <p class="hint" id="effort-hint"></p>
                             </div>
                         </div>
@@ -372,6 +399,10 @@
                     <option value="15px">Standard (15px)</option>
                     <option value="18px">Large (18px)</option>
                 </select>
+            </div>
+            <div class="setting-group">
+                <label>Rex Work</label>
+                <span class="status-line" id="work-status">Checking…</span>
             </div>
             <div class="setting-group" id="voice-settings">
                 <label>Voice (read aloud and voice chat)</label>
@@ -436,11 +467,11 @@
             pro:   { id: "qwythos-9b-claude-mythos-5-1m", name: "Qwythos 9B", label: "Pro" }
         };
         const EFFORTS = {
-            low:    { label: "Low",    hint: "Fastest. Thinking is switched off.",
+            low:    { label: "Low",    hint: "Fastest. Short answers with very little thinking.",
                       prompt: "Reply quickly and concisely. Don't overthink it; keep any reasoning to a minimum." },
-            medium: { label: "Medium", hint: "Balanced. Thinking on, kept brief.",
+            medium: { label: "Medium", hint: "Balanced speed and quality.",
                       prompt: "Think it through briefly when the question needs it, then give a clear answer." },
-            high:   { label: "High",   hint: "Slowest. Thinking on, reasons carefully and checks its work.",
+            high:   { label: "High",   hint: "Slowest. Reasons carefully and checks its work before answering.",
                       prompt: "Take your time. Reason carefully and step by step, check your work, then give a thorough, well-structured answer." }
         };
         const EFFORT_KEYS = Object.keys(EFFORTS);
@@ -453,7 +484,7 @@
         const DEFAULTS = {
             theme: "dark", fontFamily: "'Inter', sans-serif", fontSize: "15px", url: DEFAULT_URL,
             tier: "light", effort: "medium", webSearch: false, mode: "Normal", custom: "", temperature: 0.3,
-            voiceName: "", voiceRate: 1, autoListen: true, cfgv: 2
+            voiceName: "", voiceRate: 1, autoListen: true, work: false, cfgv: 2
         };
 
         /* ================= Helpers ================= */
@@ -483,14 +514,17 @@
         let attachedImageBase64 = null;
         let generating = false;
         let abortCtl = null;
-        let proxyState = { ok: false, tools: [] };
+        let proxyState = { ok: false, tools: [], work: false };
+        let workUsage = null;      // { used, limit, signed_in, user_limit, anon_limit } from the proxy
+        let credResolve = null;
 
         const activeChat = () => chatHistory.find(c => c.id === currentChatId);
 
-        function buildSystemPrompt() {
+        function buildSystemPrompt(workOnly) {
             let p = BASE_PROMPT;
             if (appConfig.mode === "Custom") p += " and " + (appConfig.custom || "");
             else p += MODE_PROMPTS[appConfig.mode] || "";
+            if (workOnly) return p; // Rex Work adds its own instructions on the proxy
             p += "\n\n" + (voice.on ? EFFORTS.low.prompt + VOICE_PROMPT : EFFORTS[appConfig.effort].prompt);
             if (appConfig.webSearch) {
                 p += "\n\nToday's date is " + new Date().toDateString() + ". You can search the web with your tools. Use them for anything recent or that you are unsure about, and mention which sources you used.";
@@ -539,7 +573,16 @@
             document.addEventListener("click", e => { if (!e.target.closest(".model-wrap")) togglePopover(false); });
             document.addEventListener("keydown", e => { if (e.key === "Escape") { if (voice.on) endVoiceMode(); togglePopover(false); toggleModal(false); } });
             document.querySelectorAll(".seg-btn").forEach(b => b.onclick = () => { appConfig.tier = b.dataset.tier; persistConfig(); updateModelUI(); });
-            $("effort-slider").addEventListener("input", e => { appConfig.effort = (isPro() ? ["low", "high"] : EFFORT_KEYS)[+e.target.value]; persistConfig(); updateModelUI(); });
+            $("effort-slider").addEventListener("input", e => { appConfig.effort = EFFORT_KEYS[+e.target.value]; persistConfig(); updateModelUI(); });
+            $("work-toggle").onclick = async () => {
+                appConfig.work = !appConfig.work;
+                persistConfig(); updateModelUI();
+                if (appConfig.work) {
+                    await checkProxy();
+                    if (!proxyState.work) toast("Rex Work needs the Rex proxy running with the newest rex_proxy.py.");
+                    else toast("Rex Work on: slower, but it plans, searches, writes and double-checks.");
+                }
+            };
             $("search-toggle").onclick = async () => {
                 appConfig.webSearch = !appConfig.webSearch;
                 persistConfig(); updateModelUI();
@@ -558,30 +601,22 @@
             $("model-chip").setAttribute("aria-expanded", open);
         }
 
-        // Pro only understands thinking on/off; Light has the full Low/Medium/High range
-        const isPro = () => appConfig.tier === "pro";
-        const effortLabel = () => isPro() ? (appConfig.effort === "low" ? "Off" : "On") : EFFORTS[appConfig.effort].label;
-        const effortHint = () => isPro()
-            ? (appConfig.effort === "low" ? "Thinking is off. Fastest." : "Thinking is on. Slower but smarter.")
-            : EFFORTS[appConfig.effort].hint;
-        function reasoningValue(spoken) { // what LM Studio accepts differs per model
-            if (isPro()) return (spoken || appConfig.effort === "low") ? "off" : "on";
-            return spoken ? "none" : appConfig.effort;
-        }
+        // Both models take the same values now (none/low/medium/high); voice chat turns thinking off for speed
+        const reasoningValue = spoken => spoken ? "none" : appConfig.effort;
 
         function updateModelUI() {
             const m = MODELS[appConfig.tier], e = EFFORTS[appConfig.effort];
-            $("model-chip-text").textContent = `${m.label} · ${effortLabel()}`;
+            $("model-chip-text").textContent = `${m.label} · ${e.label}`;
             $("active-model-badge").textContent = m.name;
             document.querySelectorAll(".seg-btn").forEach(b => b.classList.toggle("active", b.dataset.tier === appConfig.tier));
-            const sl = $("effort-slider");
-            sl.max = isPro() ? 1 : 2;
-            sl.value = isPro() ? (appConfig.effort === "low" ? 0 : 1) : EFFORT_KEYS.indexOf(appConfig.effort);
-            const names = isPro() ? ["Off", "On", ""] : ["Low", "Medium", "High"];
-            names.forEach((n, i) => { const s = $("sl-" + i); s.textContent = n; s.style.display = n ? "" : "none"; });
-            $("effort-value").textContent = effortLabel();
-            $("effort-hint").textContent = effortHint();
+            $("effort-slider").value = EFFORT_KEYS.indexOf(appConfig.effort);
+            $("effort-value").textContent = e.label;
+            $("effort-hint").textContent = e.hint;
             $("model-chip").classList.toggle("active", appConfig.tier === "pro");
+            const wt = $("work-toggle");
+            wt.classList.toggle("active", !!appConfig.work);
+            wt.setAttribute("aria-pressed", !!appConfig.work);
+            $("user-input").placeholder = appConfig.work ? "Give Rex a job..." : "Message Rex...";
             const s = $("search-toggle");
             s.classList.toggle("active", appConfig.webSearch);
             s.setAttribute("aria-pressed", appConfig.webSearch);
@@ -598,11 +633,51 @@
                     headers: { "ngrok-skip-browser-warning": "1" }, signal: ctl.signal, cache: "no-store"
                 });
                 const j = await r.json();
-                proxyState = { ok: !!(j && j.search), tools: (j && j.tools) || [] };
-            } catch (e) { proxyState = { ok: false, tools: [] }; }
+                proxyState = { ok: !!(j && j.search), tools: (j && j.tools) || [], work: !!(j && j.work) };
+            } catch (e) { proxyState = { ok: false, tools: [], work: false }; }
             clearTimeout(timer);
             updateModelUI();
+            if (proxyState.work && !workUsage) refreshUsage();
             return proxyState.ok;
+        }
+
+        /* ---- Rex Work usage + sign-in token (limits are enforced by the proxy, not this page) ---- */
+        async function getToken(allowPrompt) {
+            const c = loadJSON("rex_cred", null);
+            if (c && c.token && c.exp * 1000 > Date.now() + 60000) return c.token;
+            if (allowPrompt && currentUser && window.google && google.accounts) { // ask Google for a fresh token (they last an hour)
+                return await new Promise(res => {
+                    credResolve = res;
+                    try { google.accounts.id.prompt(); } catch (e) { res(null); }
+                    setTimeout(() => { if (credResolve === res) { credResolve = null; res(null); } }, 4000);
+                });
+            }
+            return null;
+        }
+        async function authHeader(allowPrompt) { const t = await getToken(allowPrompt); return t ? { "X-Rex-Token": t } : {}; }
+
+        async function refreshUsage() {
+            if (!proxyState.work) { renderUsage(); return; }
+            try {
+                const r = await fetch(`${appConfig.url.replace(/\/+$/, "")}/rex/usage`, { headers: await authHeader(false), cache: "no-store" });
+                if (r.ok) workUsage = await r.json();
+            } catch (e) {}
+            renderUsage();
+        }
+
+        function renderUsage() {
+            const s = $("work-status"), b = $("work-toggle");
+            let text;
+            if (!proxyState.work) text = "Rex Work needs the Rex proxy (not detected, or it needs the newest rex_proxy.py).";
+            else if (!workUsage) text = "Rex Work is ready.";
+            else {
+                const n = x => Number(x).toLocaleString();
+                text = `Rex Work this week: ${n(workUsage.used)} of ${n(workUsage.limit)} used.`;
+                if (!workUsage.signed_in) text += ` Sign in with Google for ${n(workUsage.user_limit || 10000)} a week.`;
+                text += " Chat and voice are unlimited.";
+            }
+            if (s) s.textContent = text;
+            if (b) b.title = "Rex Work: plans, searches, writes and reviews bigger jobs. " + text;
         }
 
         async function checkOnlineStatus() {
@@ -630,7 +705,7 @@
         /* ================= Google login + cloud sync ================= */
         function initGoogle(tries = 0) {
             if (typeof google !== 'undefined' && google.accounts) {
-                google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse });
+                google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: true });
                 google.accounts.id.renderButton($("google-login-btn"), { theme: "outline", size: "medium", type: "standard" });
             } else if (tries < 20) setTimeout(() => initGoogle(tries + 1), 500);
         }
@@ -645,10 +720,13 @@
         function handleCredentialResponse(response) {
             const profileData = decodeJwt(response.credential);
             if (profileData) {
+                save("rex_cred", { token: response.credential, exp: profileData.exp || 0 });
+                if (credResolve) { credResolve(response.credential); credResolve = null; }
                 currentUser = { name: profileData.name, picture: profileData.picture, id: profileData.sub };
                 save("rex_user", currentUser);
                 showUserBadge(currentUser);
                 pullCloudSyncData();
+                workUsage = null; refreshUsage();
             }
         }
 
@@ -716,7 +794,8 @@
                 $("setting-rate").value = appConfig.voiceRate || 1;
                 $("rate-label").textContent = fmtRate(appConfig.voiceRate || 1);
                 $("setting-autolisten").value = appConfig.autoListen ? "1" : "0";
-                checkProxy();
+                renderUsage();
+                checkProxy().then(() => refreshUsage());
             }
         }
 
@@ -927,6 +1006,74 @@
             return t.label ? `${verb}: ${t.label}` : verb;
         }
 
+        function workTitle(w, live) {
+            const n = w.steps.length, done = w.steps.filter(s => s.state === "done").length;
+            if (!live) {
+                const issues = w.review && w.review.issues ? w.review.issues.length : 0;
+                return `Rex Work · ${n || 1} step${n === 1 ? "" : "s"}${issues ? ` · fixed ${issues} issue${issues === 1 ? "" : "s"}` : ""}`;
+            }
+            if (w.queued && !w.planState) return "Rex Work · waiting in line…";
+            if (w.writing) return "Rex Work · writing the answer…";
+            if (w.review && w.review.state === "running") return "Rex Work · reviewing…";
+            if (n && done < n) return `Rex Work · step ${done + 1} of ${n}`;
+            return "Rex Work · planning…";
+        }
+
+        function applyWork(msg, e) {
+            const w = msg.work || (msg.work = { phase: "", planState: "", questions: [], steps: [], review: null, writing: false, queued: false });
+            if (e.phase === "usage") {
+                workUsage = Object.assign(workUsage || {}, { used: e.used, limit: e.limit, signed_in: e.signed_in }); renderUsage(); return;
+            }
+            w.phase = e.phase;
+            if (e.phase === "queued") w.queued = true;
+            else if (e.phase === "plan") {
+                w.planState = e.state;
+                if (e.state === "done") { w.questions = e.questions || []; w.steps = (e.steps || []).map(s => ({ title: s.title, state: "pending" })); }
+            } else if (e.phase === "step") { const s = w.steps[e.index]; if (s) s.state = e.state; }
+            else if (e.phase === "review") w.review = { state: e.state, issues: e.issues || [] };
+            else if (e.phase === "write") w.writing = true;
+        }
+
+        function renderWork(bubble, msg, streaming) {
+            const w = msg.work, live = streaming && !msg.content;
+            const det = el("details", "work");
+            const sum = el("summary", null, workTitle(w, live));
+            sum.addEventListener("click", () => { bubble._workOpen = !det.open; });
+            det.open = bubble._workOpen !== undefined ? bubble._workOpen : live;
+            const body = el("div", "work-body");
+            if (w.questions.length) {
+                const sec = el("div");
+                sec.appendChild(el("div", "work-h", "Asked itself"));
+                w.questions.forEach(x => { const r = el("div", "work-q"); r.appendChild(el("b", null, x.q)); r.appendChild(document.createTextNode(" " + x.a)); sec.appendChild(r); });
+                body.appendChild(sec);
+            }
+            if (w.steps.length) {
+                const sec = el("div");
+                sec.appendChild(el("div", "work-h", "Steps"));
+                w.steps.forEach(s => {
+                    const r = el("div", "work-step" + (s.state === "pending" ? " pending" : ""));
+                    const ico = el("span", "ico");
+                    if (s.state === "running") ico.appendChild(el("span", "spin")); else ico.textContent = s.state === "done" ? "✓" : "○";
+                    r.append(ico, el("span", null, s.title));
+                    sec.appendChild(r);
+                });
+                body.appendChild(sec);
+            }
+            if (w.review) {
+                const sec = el("div");
+                sec.appendChild(el("div", "work-h", "Review"));
+                const r = el("div", "work-step"), ico = el("span", "ico");
+                const issues = w.review.issues || [];
+                if (w.review.state === "running") { ico.appendChild(el("span", "spin")); r.append(ico, el("span", null, "Going through the work line by line")); }
+                else { ico.textContent = issues.length ? "!" : "✓"; r.append(ico, el("span", null, issues.length ? `Found ${issues.length} issue${issues.length === 1 ? "" : "s"}, fixing them` : "Looks good")); }
+                sec.appendChild(r);
+                issues.forEach(i => sec.appendChild(el("div", "work-issue", "• " + i)));
+                body.appendChild(sec);
+            }
+            det.append(sum, body);
+            bubble.appendChild(det);
+        }
+
         function renderAssistantBubble(bubble, msg, streaming) {
             bubble.textContent = "";
             const tools = msg.tools || [];
@@ -940,6 +1087,7 @@
                 });
                 bubble.appendChild(row);
             }
+            if (msg.work) renderWork(bubble, msg, streaming);
             if (msg.thinking) {
                 const det = el("details", "think");
                 const sum = el("summary", null, streaming && !msg.content ? "Thinking…" : "Thought process");
@@ -953,7 +1101,7 @@
             if (msg.content) renderMarkdown(msg.content, bubble);
             if (msg.error) bubble.appendChild(el("div", "err", msg.error));
             if (streaming) {
-                if (!msg.content && !msg.thinking && !tools.length && !msg.error) {
+                if (!msg.content && !msg.thinking && !tools.length && !msg.error && !msg.work) {
                     const d = el("div", "thinking-dots"); d.innerHTML = "<span></span><span></span><span></span>";
                     bubble.appendChild(d);
                 } else if (msg.content) {
@@ -1145,7 +1293,12 @@
                     if (!useSearch) toast("Search proxy not reachable - answering without web search.");
                 }
 
-                const payloadMessages = [{ role: "system", content: buildSystemPrompt() }];
+                let useWork = appConfig.work && !spoken; // voice chat always stays a quick normal chat
+                if (useWork && !proxyState.work) {
+                    await checkProxy();
+                    if (!proxyState.work) { toast("Rex Work needs the Rex proxy - answering as normal chat."); useWork = false; }
+                }
+                const payloadMessages = [{ role: "system", content: buildSystemPrompt(useWork) }];
                 chat.messages.forEach(m => {
                     if (m.role === "assistant" && !m.content) return;
                     payloadMessages.push({ role: m.role, content: m.content });
@@ -1155,20 +1308,23 @@
                     model: MODELS[appConfig.tier].id,
                     messages: payloadMessages,
                     temperature: appConfig.temperature,
-                    reasoning_effort: reasoningValue(spoken), // Pro: on/off, Light: none/low/medium/high
+                    reasoning_effort: reasoningValue(spoken),
                     stream: true
                 };
                 if (useSearch) body.web_search = true;
+                const headers = { "Content-Type": "application/json" };
+                if (useWork) Object.assign(headers, await authHeader(true));
 
-                const res = await fetch(`${appConfig.url.replace(/\/+$/, "")}/chat/completions`, {
+                const res = await fetch(`${appConfig.url.replace(/\/+$/, "")}${useWork ? "/rex/work" : "/chat/completions"}`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
+                    headers,
                     body: JSON.stringify(body),
                     signal: abortCtl.signal
                 });
                 if (!res.ok) {
-                    let detail = ""; try { detail = (await res.text()).slice(0, 200); } catch (e) {}
-                    throw new Error(`Server returned ${res.status}${detail ? ": " + detail : ""}`);
+                    let tx = "", msgText = ""; try { tx = (await res.text()).slice(0, 600); } catch (e) {}
+                    try { msgText = JSON.parse(tx).error.message; } catch (e) {}
+                    throw new Error(msgText || `Server returned ${res.status}${tx ? ": " + tx.slice(0, 200) : ""}`);
                 }
 
                 if ((res.headers.get("content-type") || "").includes("application/json")) {
@@ -1185,6 +1341,7 @@
                         if (!data || data === "[DONE]") return;
                         let obj; try { obj = JSON.parse(data); } catch (e) { return; }
                         if (obj.error) { errorText = "Error: " + (obj.error.message || "The server reported an error."); return; }
+                        if (obj.rex_work) { applyWork(msg, obj.rex_work); return; }
                         if (obj.rex_tool) {
                             const t = obj.rex_tool, ex = msg.tools.find(x => x.id === t.id);
                             if (ex) Object.assign(ex, t); else msg.tools.push(t);
@@ -1218,9 +1375,9 @@
 
             finished = true;
             paint(false);
-            const hasOutput = !!(msg.content || msg.thinking || msg.tools.length);
+            const hasOutput = !!(msg.content || msg.thinking || msg.tools.length || msg.work);
             if (msg.content) {
-                chat.messages.push({ role: "assistant", content: msg.content, thinking: msg.thinking, tools: msg.tools });
+                chat.messages.push({ role: "assistant", content: msg.content, thinking: msg.thinking, tools: msg.tools, work: msg.work });
                 addActions(col, msg, true);
             } else if (!errorText && !hasOutput && !stopped) {
                 msg.error = "The model returned an empty response.";
