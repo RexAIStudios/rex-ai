@@ -285,6 +285,8 @@
             #model-chip { font-size: 11.5px; padding: 0 8px; }
         }
         @media (max-width: 340px) { #model-chip > span:last-child { display: none; } }
+        .retry-btn { margin-top: 8px; background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
+        .retry-btn:hover { border-color: var(--accent); }
     </style>
 </head>
 <body>
@@ -509,6 +511,22 @@
 
         let chatHistory = loadJSON("rex_chats", []);
         if (!Array.isArray(chatHistory)) chatHistory = [];
+        let liveGen = null; // the reply being written right now: { chatId, msg, row, col, bubble, sync }
+
+        // A reply that was still being written when the page was closed or killed is kept (cut off) instead of vanishing.
+        function sanitizeHistory(arr) {
+            arr.forEach(c => {
+                if (!c || !Array.isArray(c.messages)) return;
+                c.messages = c.messages.filter(m => {
+                    if (!m || !m.pending) return true;
+                    delete m.pending;
+                    if (!m.content) return false;
+                    m.error = m.error || "This reply was cut off before it finished. Tap Regenerate to try again.";
+                    return true;
+                });
+            });
+        }
+        sanitizeHistory(chatHistory);
         let currentChatId = localStorage.getItem("rex_current_id") || null;
         let currentUser = null;
         let attachedImageBase64 = null;
@@ -527,7 +545,7 @@
             if (workOnly) return p; // Rex Work adds its own instructions on the proxy
             p += "\n\n" + (voice.on ? EFFORTS.low.prompt + VOICE_PROMPT : EFFORTS[appConfig.effort].prompt);
             if (appConfig.webSearch) {
-                p += "\n\nToday's date is " + new Date().toDateString() + ". You can search the web with your tools. Use them for anything recent or that you are unsure about, and mention which sources you used.";
+                p += "\n\nToday's date is " + new Date().toDateString() + ". You can search the web with your tools. Use them for anything recent or that you are unsure about, and mention which sources you used. Never make up a URL: only open links that appeared in your search results, and if a page fails to load, try another result or answer from the snippets.";
             }
             return p;
         }
@@ -552,6 +570,9 @@
         };
 
         function wireEvents() {
+            const flushLive = () => { if (liveGen && liveGen.sync) liveGen.sync(); save("rex_chats", chatHistory); };
+            document.addEventListener("visibilitychange", () => { if (document.hidden) flushLive(); });
+            window.addEventListener("pagehide", flushLive);
             $("new-chat-btn").onclick = startNewChat;
             $("menu-btn").onclick = () => toggleSidebar(true);
             $("sidebar-overlay").onclick = () => toggleSidebar(false);
@@ -762,14 +783,15 @@
         }
 
         async function pullCloudSyncData() {
-            if (!currentUser) return;
+            if (!currentUser || generating) return;
             let savedBlobId = localStorage.getItem(`blob_id_${currentUser.id}`);
             if (!savedBlobId) return;
             try {
                 const res = await fetch(`https://jsonblob.com/api/jsonBlob/${savedBlobId}`);
                 if (res.ok) {
                     const cloudData = await res.json();
-                    if (Array.isArray(cloudData) && cloudData.length > 0) {
+                    if (Array.isArray(cloudData) && cloudData.length > 0 && !generating) {
+                        sanitizeHistory(cloudData);
                         chatHistory = cloudData;
                         save("rex_chats", chatHistory);
                         renderSidebar();
@@ -860,6 +882,7 @@
             chatHistory.forEach(chat => {
                 const item = el("div", "history-item" + (chat.id === currentChatId ? " active" : ""));
                 const title = el("span", "history-title", chat.title || "Empty Conversation");
+                if (liveGen && liveGen.chatId === chat.id) { const sp = el("span", "spin"); sp.style.cssText = "display:inline-block;margin-right:8px;vertical-align:middle"; title.prepend(sp); }
                 title.onclick = () => { loadChat(chat.id); toggleSidebar(false); };
                 const del = el("button", "delete-chat-btn", "✕");
                 del.title = "Delete chat";
@@ -870,7 +893,7 @@
         }
 
         function deleteChat(id) {
-            if (generating && id === currentChatId) stopGeneration();
+            if (liveGen && liveGen.chatId === id) stopGeneration();
             chatHistory = chatHistory.filter(c => c.id !== id);
             save("rex_chats", chatHistory);
             if (currentChatId === id) {
@@ -881,7 +904,6 @@
         }
 
         function startNewChat() {
-            if (generating) stopGeneration();
             const cur = activeChat();
             if (cur && cur.messages.length === 0) { // reuse the empty chat instead of piling up blanks
                 displayMessages([]); toggleSidebar(false); return;
@@ -897,8 +919,8 @@
         }
 
         function loadChat(id) {
-            if (generating && id !== currentChatId) stopGeneration();
-            currentChatId = id;
+            currentChatId = id; // a reply still being written keeps going in the background
+
             save("rex_current_id", currentChatId);
             const chat = activeChat();
             renderSidebar();
@@ -935,11 +957,23 @@
                     } else text = msg.content;
                     appendUserRow(text, img);
                 } else {
-                    const { col, bubble } = appendAssistantRow();
-                    renderAssistantBubble(bubble, msg, false);
-                    addActions(col, msg, idx === lastAssistant && idx === visible.length - 1);
+                    const { row, col, bubble } = appendAssistantRow();
+                    if (liveGen && msg === liveGen.msg) { // still being written: keep painting into this new bubble
+                        liveGen.row = row; liveGen.col = col; liveGen.bubble = bubble;
+                        renderAssistantBubble(bubble, msg, true);
+                    } else {
+                        renderAssistantBubble(bubble, msg, false);
+                        addActions(col, msg, idx === lastAssistant && idx === visible.length - 1);
+                    }
                 }
             });
+            if (visible[visible.length - 1].role === "user" && !generating) { // message that never got a saved reply
+                const { row, bubble } = appendAssistantRow();
+                row.classList.add("retry-row");
+                bubble.appendChild(el("div", "err", "No reply was saved for this message."));
+                const b = el("button", "retry-btn", "Try again"); b.onclick = regenerate;
+                bubble.appendChild(b);
+            }
             $("chat-box").scrollTop = $("chat-box").scrollHeight;
         }
 
@@ -1082,6 +1116,7 @@
                 tools.forEach(t => {
                     const pill = el("div", "tool-pill " + (t.state || ""));
                     pill.appendChild(t.state === "running" ? el("span", "spin") : el("span", null, t.state === "error" ? "⚠" : "✓"));
+                    if (t.detail) pill.title = t.detail;
                     pill.appendChild(el("span", "tool-text", toolLabel(t)));
                     row.appendChild(pill);
                 });
@@ -1222,7 +1257,7 @@
 
         /* ================= Sending / streaming ================= */
         async function sendMessage() {
-            if (generating) return;
+            if (generating) { toast(liveGen && liveGen.chatId !== currentChatId ? "Rex is still answering in another chat." : "Rex is still answering."); return; }
             const inputEl = $("user-input");
             const text = inputEl.value.trim();
             if (!text && !attachedImageBase64) return;
@@ -1267,18 +1302,28 @@
             const spoken = voice.on, vgen = voice.gen; // is this answer part of a voice conversation?
             const chatBox = $("chat-box");
             const msg = { role: "assistant", content: "", thinking: "", tools: [] };
-            const { row, col, bubble } = appendAssistantRow();
-            let raw = "", reasoning = "", errorText = "", stopped = false, queued = false, finished = false;
+            document.querySelectorAll(".retry-row").forEach(r => r.remove());
+            const live = Object.assign({ chatId: chat.id, msg }, appendAssistantRow());
+            liveGen = live; renderSidebar();
+            let raw = "", reasoning = "", errorText = "", stopped = false, queued = false, finished = false, lastSave = 0;
             const nearBottom = () => chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 140;
 
-            const paint = (streaming) => {
-                const stick = nearBottom();
+            // copies what has streamed in so far into `msg` (also called when the page is hidden, when no frames are drawn)
+            const syncMsg = () => {
                 const s = splitThink(raw);
                 msg.thinking = [reasoning.trim(), s.thinking].filter(Boolean).join("\n\n");
                 msg.content = s.answer;
                 msg.error = errorText;
-                renderAssistantBubble(bubble, msg, streaming);
-                if (stick) chatBox.scrollTop = chatBox.scrollHeight;
+            };
+            live.sync = syncMsg;
+            const paint = (streaming) => {
+                syncMsg();
+                if (live.bubble.isConnected) { // not drawn while you're looking at another chat
+                    const stick = nearBottom();
+                    renderAssistantBubble(live.bubble, msg, streaming);
+                    if (stick) chatBox.scrollTop = chatBox.scrollHeight;
+                }
+                if (streaming && Date.now() - lastSave > 1500) { lastSave = Date.now(); save("rex_chats", chatHistory); } // keep the partial reply safe
             };
             // `finished` stops a queued frame from repainting the streaming state (caret, "Thinking…") after the final paint
             const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (!finished) paint(true); }); } };
@@ -1312,6 +1357,7 @@
                     stream: true
                 };
                 if (useSearch) body.web_search = true;
+                msg.pending = true; chat.messages.push(msg); // saved as it grows, so leaving the page never loses it
                 const headers = { "Content-Type": "application/json" };
                 if (useWork) Object.assign(headers, await authHeader(true));
 
@@ -1369,22 +1415,27 @@
                 }
             } catch (err) {
                 if (err.name === "AbortError") stopped = true;
-                else if (err instanceof TypeError) errorText = "Error: Network unreachable or service offline.";
+                else if (err instanceof TypeError) errorText = (raw || reasoning) ? "The connection dropped before the reply finished. Tap Regenerate to try again." : "Error: Network unreachable or service offline.";
                 else errorText = "Error: " + (err.message || "Failed to fetch response from backend node.");
             }
 
             finished = true;
             paint(false);
+            delete msg.pending;
             const hasOutput = !!(msg.content || msg.thinking || msg.tools.length || msg.work);
             if (msg.content) {
-                chat.messages.push({ role: "assistant", content: msg.content, thinking: msg.thinking, tools: msg.tools, work: msg.work });
-                addActions(col, msg, true);
-            } else if (!errorText && !hasOutput && !stopped) {
-                msg.error = "The model returned an empty response.";
-                renderAssistantBubble(bubble, msg, false);
-            } else if (stopped && !hasOutput) {
-                row.remove();
+                if (live.col.isConnected) addActions(live.col, msg, true);
+            } else {
+                const at = chat.messages.indexOf(msg); // nothing usable to keep in the history
+                if (at >= 0) chat.messages.splice(at, 1);
+                if (!errorText && !hasOutput && !stopped) {
+                    msg.error = "The model returned an empty response.";
+                    if (live.bubble.isConnected) renderAssistantBubble(live.bubble, msg, false);
+                } else if (stopped && !hasOutput) {
+                    live.row.remove();
+                }
             }
+            liveGen = null; renderSidebar();
             if (spoken && voice.on && vgen === voice.gen) voiceFinish(msg, stopped, msg.error || errorText);
             generating = false; abortCtl = null; setSendState();
             save("rex_chats", chatHistory);
