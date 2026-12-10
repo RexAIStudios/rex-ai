@@ -21,16 +21,70 @@
             --bg-code: #161618;
             --chat-font-size: 15px;
             --chat-font: 'Inter', sans-serif;
+            --brand-a: #7c3aed; --brand-b: #a855f7; --on-brand: #ffffff;
         }
         body.light-theme {
             --bg-main: #f0f4f9; --bg-sidebar: #e9eef6; --bg-surface: #d3e3fd; --bg-bubble-user: #e3e3e3;
             --accent: #0b57d0; --accent-hover: #0842a0; --on-accent: #ffffff;
             --text-main: #1f1f1f; --text-muted: #5f6368; --border: #c4c7c5; --bg-code: #f1f3f4;
+            --brand-a: #0b57d0; --brand-b: #4c8df6;
         }
         body.oled-theme {
             --bg-main: #000000; --bg-sidebar: #0a0a0a; --bg-surface: #161616; --bg-bubble-user: #222222;
             --accent: #00ff66; --accent-hover: #33ff88; --on-accent: #000000;
             --text-main: #ffffff; --text-muted: #888888; --border: #222222; --bg-code: #050505;
+            --brand-a: #00c853; --brand-b: #00ff66; --on-brand: #000000;
+        }
+        body.aurora-theme {
+            --bg-main: #0a1119; --bg-sidebar: #0f1a26; --bg-surface: #182a3b; --bg-bubble-user: #17283a;
+            --accent: #2dd4bf; --accent-hover: #5eead4; --on-accent: #04201c;
+            --text-main: #e6f1f5; --text-muted: #8aa3b0; --border: #213547; --bg-code: #08101a;
+            --brand-a: #14b8a6; --brand-b: #8b5cf6;
+            --glow-bg: radial-gradient(50% 100% at 18% 0%, rgba(45,212,191,0.20), transparent 70%), radial-gradient(50% 100% at 88% 0%, rgba(139,92,246,0.20), transparent 70%);
+        }
+        body.sunset-theme {
+            --bg-main: #170f12; --bg-sidebar: #20141a; --bg-surface: #33202a; --bg-bubble-user: #302029;
+            --accent: #fb923c; --accent-hover: #fdba74; --on-accent: #231004;
+            --text-main: #f6e9e4; --text-muted: #b39a98; --border: #44292f; --bg-code: #120a0d;
+            --brand-a: #f97316; --brand-b: #ec4899;
+            --glow-bg: radial-gradient(55% 100% at 25% 0%, rgba(249,115,22,0.20), transparent 70%), radial-gradient(45% 100% at 85% 0%, rgba(236,72,153,0.18), transparent 70%);
+        }
+        body.ocean-theme {
+            --bg-main: #07131e; --bg-sidebar: #0b1c2c; --bg-surface: #12304a; --bg-bubble-user: #102a42;
+            --accent: #38bdf8; --accent-hover: #7dd3fc; --on-accent: #04202f;
+            --text-main: #e4f0fa; --text-muted: #86a3bb; --border: #1b3a55; --bg-code: #06101a;
+            --brand-a: #0ea5e9; --brand-b: #6366f1;
+        }
+        body.neon-theme {
+            --bg-main: #0a0714; --bg-sidebar: #110b20; --bg-surface: #1e1336; --bg-bubble-user: #1b1230;
+            --accent: #22d3ee; --accent-hover: #67e8f9; --on-accent: #02242b;
+            --text-main: #f1eaff; --text-muted: #a094c0; --border: #30204f; --bg-code: #07040f;
+            --brand-a: #d946ef; --brand-b: #22d3ee;
+            --glow-bg: radial-gradient(50% 100% at 20% 0%, rgba(217,70,239,0.22), transparent 70%), radial-gradient(50% 100% at 85% 0%, rgba(34,211,238,0.18), transparent 70%);
+        }
+        body.nord-theme {
+            --bg-main: #2e3440; --bg-sidebar: #3b4252; --bg-surface: #434c5e; --bg-bubble-user: #434c5e;
+            --accent: #88c0d0; --accent-hover: #a3d4e2; --on-accent: #2e3440;
+            --text-main: #eceff4; --text-muted: #a8b2c4; --border: #4c566a; --bg-code: #272c36;
+            --brand-a: #5e81ac; --brand-b: #88c0d0; --on-brand: #2e3440;
+        }
+        body.forest-theme {
+            --bg-main: #0d1410; --bg-sidebar: #121c16; --bg-surface: #1d2d23; --bg-bubble-user: #1a2920;
+            --accent: #4ade80; --accent-hover: #86efac; --on-accent: #052212;
+            --text-main: #e6f1ea; --text-muted: #8da697; --border: #23372b; --bg-code: #09100c;
+            --brand-a: #16a34a; --brand-b: #84cc16;
+        }
+        body.rose-theme {
+            --bg-main: #fdf2f5; --bg-sidebar: #fae6ed; --bg-surface: #f7d3df; --bg-bubble-user: #f6dde6;
+            --accent: #db2777; --accent-hover: #be185d; --on-accent: #ffffff;
+            --text-main: #2a1520; --text-muted: #7b5a68; --border: #ecc3d3; --bg-code: #fbeef3;
+            --brand-a: #ec4899; --brand-b: #f43f5e;
+        }
+        body.paper-theme {
+            --bg-main: #faf7f2; --bg-sidebar: #f1ece3; --bg-surface: #e7dfd0; --bg-bubble-user: #ece5d8;
+            --accent: #b45309; --accent-hover: #92400e; --on-accent: #ffffff;
+            --text-main: #2b2620; --text-muted: #7a6f60; --border: #ddd3c2; --bg-code: #f3eee5;
+            --brand-a: #d97706; --brand-b: #b45309;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -41,8 +95,8 @@
         /* ---------- Sidebar ---------- */
         #sidebar { width: 280px; background: var(--bg-sidebar); padding: 16px; display: flex; flex-direction: column; border-right: 1px solid var(--border); transition: transform 0.3s ease; z-index: 999; flex-shrink: 0; }
         .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; margin: 4px 6px 18px; letter-spacing: 0.2px; }
-        .brand-dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #7c3aed, #a855f7); display: grid; place-items: center; color: #fff; font-size: 14px; }
-        .new-chat-btn { background: linear-gradient(135deg, #7c3aed, #a855f7); border: none; color: #fff; padding: 13px; border-radius: 12px; cursor: pointer; text-align: center; font-weight: 600; font-size: 14px; transition: opacity 0.2s, transform 0.1s; margin-bottom: 22px; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.25); }
+        .brand-dot { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); display: grid; place-items: center; color: var(--on-brand); font-size: 14px; }
+        .new-chat-btn { background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); border: none; color: var(--on-brand); padding: 13px; border-radius: 12px; cursor: pointer; text-align: center; font-weight: 600; font-size: 14px; transition: opacity 0.2s, transform 0.1s; margin-bottom: 22px; box-shadow: 0 4px 14px color-mix(in srgb, var(--brand-a) 35%, transparent); }
         .new-chat-btn:hover { opacity: 0.92; }
         .new-chat-btn:active { transform: scale(0.99); }
         .section-label { font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 10px; padding-left: 8px; }
@@ -74,7 +128,7 @@
         .msg { display: flex; gap: 12px; margin-bottom: 24px; animation: fadeIn 0.25s ease; }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
         .msg.user { justify-content: flex-end; }
-        .avatar { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, #7c3aed, #a855f7); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
+        .avatar { width: 30px; height: 30px; border-radius: 10px; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); color: var(--on-brand); display: grid; place-items: center; font-weight: 700; font-size: 13px; flex-shrink: 0; margin-top: 2px; }
         .ai-col { flex: 1; min-width: 0; }
         .bubble { font-size: var(--chat-font-size); line-height: 1.65; word-break: break-word; min-width: 0; }
         .msg.user .bubble { background: var(--bg-bubble-user); border: 1px solid var(--border); padding: 12px 16px; border-radius: 18px 18px 4px 18px; max-width: 80%; white-space: pre-wrap; }
@@ -134,7 +188,7 @@
         @media (hover: none) { .msg-actions { opacity: 1; } }
 
         .welcome { text-align: center; margin-top: 11vh; animation: fadeIn 0.4s ease; }
-        .welcome .big-avatar { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 18px; background: linear-gradient(135deg, #7c3aed, #a855f7); display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 700; box-shadow: 0 8px 24px rgba(124,58,237,0.35); }
+        .welcome .big-avatar { width: 56px; height: 56px; border-radius: 18px; margin: 0 auto 18px; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); display: grid; place-items: center; color: var(--on-brand); font-size: 26px; font-weight: 700; box-shadow: 0 8px 28px color-mix(in srgb, var(--brand-a) 45%, transparent); }
         .welcome h2 { font-size: 26px; margin-bottom: 6px; }
         .welcome p { color: var(--text-muted); margin-bottom: 26px; }
         .suggestions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
@@ -287,6 +341,58 @@
         @media (max-width: 340px) { #model-chip > span:last-child { display: none; } }
         .retry-btn { margin-top: 8px; background: var(--bg-surface); border: 1px solid var(--border); color: var(--text-main); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12.5px; }
         .retry-btn:hover { border-color: var(--accent); }
+
+        /* ---------- Look & feel ---------- */
+        #main-container::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 380px; pointer-events: none; z-index: 0;
+            background: var(--glow-bg, radial-gradient(60% 100% at 50% 0%, color-mix(in srgb, var(--accent) 14%, transparent) 0%, transparent 70%)); }
+        #chat-header, #chat-box, .input-container { position: relative; z-index: 1; }
+        #chat-header { background: color-mix(in srgb, var(--bg-main) 70%, transparent); }
+        .composer { background: color-mix(in srgb, var(--bg-sidebar) 88%, transparent); backdrop-filter: blur(14px); }
+        .composer:focus-within { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), 0 8px 24px rgba(0,0,0,0.18); }
+        .send-btn { background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); color: var(--on-brand); }
+        .send-btn:hover { background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); filter: brightness(1.1); }
+        .history-item.active { box-shadow: inset 3px 0 0 var(--accent); }
+        .group-label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 12px 10px 4px; letter-spacing: 0.3px; }
+        .chat-search { width: 100%; margin-bottom: 12px; background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); padding: 9px 12px; border-radius: 10px; font-size: 13.5px; outline: none; }
+        .chat-search:focus { border-color: var(--accent); }
+        .scroll-down { position: absolute; top: -48px; left: 50%; transform: translateX(-50%) translateY(6px); width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-main); font-size: 16px; cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s, border-color 0.2s; box-shadow: 0 6px 18px rgba(0,0,0,0.25); }
+        .scroll-down.show { opacity: 1; pointer-events: auto; transform: translateX(-50%); }
+        .scroll-down:hover { border-color: var(--accent); }
+        .input-container { position: relative; }
+
+        .welcome h2 { background: linear-gradient(90deg, var(--text-main), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 580px; margin: 0 auto; text-align: left; }
+        .suggestions button.sugg { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-radius: 16px; background: color-mix(in srgb, var(--bg-sidebar) 85%, transparent); }
+        .suggestions button.sugg:hover { background: var(--bg-sidebar); box-shadow: 0 6px 20px color-mix(in srgb, var(--accent) 14%, transparent); }
+        .sugg-ico { font-size: 20px; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+        .sugg-text { display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; min-width: 0; }
+        .sugg-text b { font-size: 13.5px; font-weight: 600; }
+        .sugg-text small { font-size: 12px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* chat layouts (Settings > Chat layout) */
+        body.style-bubbles .msg.ai .bubble { background: var(--bg-sidebar); border: 1px solid var(--border); padding: 12px 16px; border-radius: 4px 18px 18px 18px; }
+        body.style-bubbles .msg.user .bubble { background: color-mix(in srgb, var(--accent) 16%, var(--bg-main)); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+        body.style-compact .avatar { display: none; }
+        body.style-compact .msg { margin-bottom: 14px; gap: 0; }
+        body.style-compact .bubble { line-height: 1.5; }
+        body.style-compact .msg.user .bubble { border-radius: 12px; padding: 9px 13px; }
+        body.style-compact #chat-inner { max-width: 960px; }
+
+        /* settings pickers */
+        .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+        .theme-card { border: 2px solid var(--border); border-radius: 12px; padding: 0; cursor: pointer; background: none; overflow: hidden; text-align: left; color: var(--text-main); transition: border-color 0.15s, transform 0.1s; }
+        .theme-card:hover { transform: translateY(-1px); }
+        .theme-card .sw { height: 42px; display: flex; align-items: flex-end; gap: 5px; padding: 6px; }
+        .theme-card .sw i { display: block; height: 14px; border-radius: 4px; }
+        .theme-card .nm { font-size: 11.5px; padding: 5px 8px; background: var(--bg-main); display: block; }
+        .theme-card.sel { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+        .accent-grid { display: flex; gap: 10px; flex-wrap: wrap; }
+        .accent-dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; display: grid; place-items: center; font-size: 12px; color: var(--text-main); background: var(--bg-surface); outline: 2px solid transparent; outline-offset: 2px; }
+        .accent-dot.sel { outline-color: var(--text-main); }
+        .style-seg { display: flex; gap: 8px; }
+        .style-seg button { flex: 1; background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); border-radius: 10px; padding: 9px 6px; cursor: pointer; font-size: 13px; }
+        .style-seg button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+        @media (max-width: 520px) { .suggestions { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
@@ -301,7 +407,7 @@
     <div id="sidebar">
         <div class="brand"><span class="brand-dot">R</span> Rex AI</div>
         <button class="new-chat-btn" id="new-chat-btn">+ New chat</button>
-        <div class="section-label">Recent conversations</div>
+        <input class="chat-search" id="chat-search" type="search" placeholder="Search chats" aria-label="Search chats" autocomplete="off">
         <div id="history-list"></div>
 
         <div class="sidebar-footer">
@@ -326,6 +432,7 @@
         <div id="chat-box"><div id="chat-inner"></div></div>
 
         <div class="input-container">
+            <button class="scroll-down" id="scroll-down" aria-label="Scroll to latest">↓</button>
             <div class="composer-wrap">
                 <div id="file-preview-strip">
                     <img id="preview-thumbnail" src="about:blank" alt="Upload preview">
@@ -380,11 +487,19 @@
             </div>
             <div class="setting-group">
                 <label>Theme</label>
-                <select id="setting-theme">
-                    <option value="dark">Dark Charcoal</option>
-                    <option value="light">Crisp Light</option>
-                    <option value="oled">Midnight OLED</option>
-                </select>
+                <div id="theme-grid" class="theme-grid"></div>
+            </div>
+            <div class="setting-group">
+                <label>Accent color</label>
+                <div id="accent-grid" class="accent-grid"></div>
+            </div>
+            <div class="setting-group">
+                <label>Chat layout</label>
+                <div id="style-seg" class="style-seg">
+                    <button type="button" data-style="clean">Clean</button>
+                    <button type="button" data-style="bubbles">Bubbles</button>
+                    <button type="button" data-style="compact">Compact</button>
+                </div>
             </div>
             <div class="setting-group">
                 <label>Font Style</label>
@@ -478,15 +593,15 @@
         };
         const EFFORT_KEYS = Object.keys(EFFORTS);
         const SUGGESTIONS = [
-            "Explain how a CPU works like I'm 12",
-            "Write a Python script that renames files",
-            "What's in the news today?",
-            "Help me plan a gaming setup"
+            { icon: "🧠", title: "Explain something", sub: "How a CPU works, like I'm 12", prompt: "Explain how a CPU works like I'm 12" },
+            { icon: "🐍", title: "Write a script", sub: "A Python file renamer", prompt: "Write a Python script that renames files" },
+            { icon: "🌐", title: "Catch up on news", sub: "Turn on Search for live results", prompt: "What's in the news today?" },
+            { icon: "🎮", title: "Plan a setup", sub: "Gaming desk and gear", prompt: "Help me plan a gaming setup" }
         ];
         const DEFAULTS = {
             theme: "dark", fontFamily: "'Inter', sans-serif", fontSize: "15px", url: DEFAULT_URL,
             tier: "light", effort: "medium", webSearch: false, mode: "Normal", custom: "", temperature: 0.3,
-            voiceName: "", voiceRate: 1, autoListen: true, work: false, cfgv: 2
+            voiceName: "", voiceRate: 1, autoListen: true, work: false, accent: "", style: "clean", cfgv: 2
         };
 
         /* ================= Helpers ================= */
@@ -574,6 +689,10 @@
             document.addEventListener("visibilitychange", () => { if (document.hidden) flushLive(); });
             window.addEventListener("pagehide", flushLive);
             $("new-chat-btn").onclick = startNewChat;
+            $("chat-search").addEventListener("input", e => { chatFilter = e.target.value; renderSidebar(); });
+            const cb = $("chat-box"), sd = $("scroll-down");
+            cb.addEventListener("scroll", () => sd.classList.toggle("show", cb.scrollHeight - cb.scrollTop - cb.clientHeight > 260), { passive: true });
+            sd.onclick = () => cb.scrollTo({ top: cb.scrollHeight, behavior: "smooth" });
             $("menu-btn").onclick = () => toggleSidebar(true);
             $("sidebar-overlay").onclick = () => toggleSidebar(false);
             $("open-settings").onclick = () => toggleModal(true);
@@ -716,11 +835,72 @@
             $("sidebar-overlay").classList.toggle("active", open);
         }
 
-        function applyInterfaceRules() {
+        const THEMES = [
+            { id: "dark", name: "Charcoal", bg: "#131314", s: "#2b2c2e", a: "#a87ffb" },
+            { id: "light", name: "Crisp Light", bg: "#f0f4f9", s: "#d3e3fd", a: "#0b57d0" },
+            { id: "oled", name: "Midnight OLED", bg: "#000000", s: "#161616", a: "#00ff66" },
+            { id: "aurora", name: "Aurora", bg: "#0a1119", s: "#182a3b", a: "#2dd4bf" },
+            { id: "sunset", name: "Sunset", bg: "#170f12", s: "#33202a", a: "#fb923c" },
+            { id: "ocean", name: "Ocean", bg: "#07131e", s: "#12304a", a: "#38bdf8" },
+            { id: "neon", name: "Neon", bg: "#0a0714", s: "#1e1336", a: "#22d3ee" },
+            { id: "nord", name: "Nord", bg: "#2e3440", s: "#434c5e", a: "#88c0d0" },
+            { id: "forest", name: "Forest", bg: "#0d1410", s: "#1d2d23", a: "#4ade80" },
+            { id: "rose", name: "Rose", bg: "#fdf2f5", s: "#f7d3df", a: "#db2777" },
+            { id: "paper", name: "Paper", bg: "#faf7f2", s: "#e7dfd0", a: "#b45309" }
+        ];
+        const ACCENTS = ["", "#a87ffb", "#60a5fa", "#34d399", "#f472b6", "#fb923c", "#fbbf24", "#f87171"];
+        const lum = hex => {
+            const c = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+            return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+
+        // `over` lets Settings preview a theme/accent/layout before it is saved
+        function applyInterfaceRules(over) {
+            const c = Object.assign({}, appConfig, over || {});
             document.body.className = "";
-            if (appConfig.theme !== "dark") document.body.classList.add(appConfig.theme + "-theme");
-            document.documentElement.style.setProperty('--chat-font-size', appConfig.fontSize);
-            document.documentElement.style.setProperty('--chat-font', appConfig.fontFamily);
+            if (c.theme && c.theme !== "dark") document.body.classList.add(c.theme + "-theme");
+            document.body.classList.add("style-" + (c.style || "clean"));
+            const b = document.body.style;
+            ["--accent", "--accent-hover", "--on-accent", "--brand-a", "--brand-b", "--on-brand"].forEach(k => b.removeProperty(k));
+            if (/^#[0-9a-f]{6}$/i.test(c.accent || "")) {
+                const on = lum(c.accent) > 0.45 ? "#111111" : "#ffffff";
+                b.setProperty("--accent", c.accent);
+                b.setProperty("--accent-hover", `color-mix(in srgb, ${c.accent} 78%, #ffffff)`);
+                b.setProperty("--on-accent", on);
+                b.setProperty("--brand-a", c.accent);
+                b.setProperty("--brand-b", `color-mix(in srgb, ${c.accent} 65%, #ffffff)`);
+                b.setProperty("--on-brand", on);
+            }
+            document.documentElement.style.setProperty('--chat-font-size', c.fontSize);
+            document.documentElement.style.setProperty('--chat-font', c.fontFamily);
+        }
+
+        const ui = { theme: "dark", accent: "", style: "clean" };   // what the pickers in Settings currently show
+        function renderUIPickers() {
+            const grid = $("theme-grid"); grid.innerHTML = "";
+            THEMES.forEach(th => {
+                const card = el("button", "theme-card" + (th.id === ui.theme ? " sel" : ""));
+                card.type = "button";
+                const sw = el("span", "sw"); sw.style.background = th.bg;
+                const i1 = el("i"); i1.style.cssText = `background:${th.s};width:46%`;
+                const i2 = el("i"); i2.style.cssText = `background:${th.a};width:22%`;
+                sw.append(i1, i2);
+                card.append(sw, el("span", "nm", th.name));
+                card.onclick = () => { ui.theme = th.id; applyInterfaceRules(ui); renderUIPickers(); };
+                grid.appendChild(card);
+            });
+            const ag = $("accent-grid"); ag.innerHTML = "";
+            ACCENTS.forEach(col => {
+                const d = el("button", "accent-dot" + (col === ui.accent ? " sel" : ""), col ? "" : "A");
+                d.type = "button"; d.title = col ? col : "Use the theme's own color";
+                if (col) d.style.background = col;
+                d.onclick = () => { ui.accent = col; applyInterfaceRules(ui); renderUIPickers(); };
+                ag.appendChild(d);
+            });
+            document.querySelectorAll("#style-seg button").forEach(b => {
+                b.classList.toggle("sel", b.dataset.style === ui.style);
+                b.onclick = () => { ui.style = b.dataset.style; applyInterfaceRules(ui); renderUIPickers(); };
+            });
         }
 
         /* ================= Google login + cloud sync ================= */
@@ -804,11 +984,13 @@
         /* ================= Settings ================= */
         function toggleModal(show) {
             $("settings-modal").style.display = show ? "flex" : "none";
+            if (!show) applyInterfaceRules(); // drop any unsaved theme preview
             if (show) {
                 $("mode-selector").value = appConfig.mode;
                 $("spc").value = appConfig.custom || "";
                 customadjust(appConfig.mode === "Custom");
-                $("setting-theme").value = appConfig.theme;
+                ui.theme = appConfig.theme || "dark"; ui.accent = appConfig.accent || ""; ui.style = appConfig.style || "clean";
+                renderUIPickers();
                 $("setting-font").value = appConfig.fontFamily;
                 $("setting-size").value = appConfig.fontSize;
                 $("setting-url").value = appConfig.url;
@@ -829,7 +1011,7 @@
         function saveSettings() {
             appConfig.mode = $("mode-selector").value;
             appConfig.custom = $("spc").value.trim();
-            appConfig.theme = $("setting-theme").value;
+            appConfig.theme = ui.theme; appConfig.accent = ui.accent; appConfig.style = ui.style;
             appConfig.fontFamily = $("setting-font").value;
             appConfig.fontSize = $("setting-size").value;
             appConfig.url = $("setting-url").value.trim().replace(/\/+$/, "") || DEFAULT_URL;
@@ -876,20 +1058,35 @@
         }
 
         /* ================= Sidebar / chats ================= */
+        let chatFilter = "";
         function renderSidebar() {
             const list = $("history-list");
             list.innerHTML = "";
+            const q = chatFilter.trim().toLowerCase();
+            const day = 86400000, now = new Date(), startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+            const buckets = [["Today", []], ["Yesterday", []], ["Previous 7 days", []], ["Older", []]];
             chatHistory.forEach(chat => {
-                const item = el("div", "history-item" + (chat.id === currentChatId ? " active" : ""));
-                const title = el("span", "history-title", chat.title || "Empty Conversation");
-                if (liveGen && liveGen.chatId === chat.id) { const sp = el("span", "spin"); sp.style.cssText = "display:inline-block;margin-right:8px;vertical-align:middle"; title.prepend(sp); }
-                title.onclick = () => { loadChat(chat.id); toggleSidebar(false); };
-                const del = el("button", "delete-chat-btn", "✕");
-                del.title = "Delete chat";
-                del.onclick = e => { e.stopPropagation(); deleteChat(chat.id); };
-                item.append(title, del);
-                list.appendChild(item);
+                if (q && !((chat.title || "").toLowerCase().includes(q) || (chat.messages || []).some(m => (m.content || "").toLowerCase().includes(q)))) return;
+                const ts = parseInt(String(chat.id).split("_")[1], 10);
+                const i = !ts ? 3 : ts >= startToday ? 0 : ts >= startToday - day ? 1 : ts >= startToday - 7 * day ? 2 : 3;
+                buckets[i][1].push(chat);
             });
+            buckets.forEach(([label, chats]) => {
+                if (!chats.length) return;
+                list.appendChild(el("div", "group-label", label));
+                chats.forEach(chat => {
+                    const item = el("div", "history-item" + (chat.id === currentChatId ? " active" : ""));
+                    const title = el("span", "history-title", chat.title || "Empty Conversation");
+                    if (liveGen && liveGen.chatId === chat.id) { const sp = el("span", "spin"); sp.style.cssText = "display:inline-block;margin-right:8px;vertical-align:middle"; title.prepend(sp); }
+                    title.onclick = () => { loadChat(chat.id); toggleSidebar(false); };
+                    const del = el("button", "delete-chat-btn", "✕");
+                    del.title = "Delete chat";
+                    del.onclick = e => { e.stopPropagation(); deleteChat(chat.id); };
+                    item.append(title, del);
+                    list.appendChild(item);
+                });
+            });
+            if (!list.children.length) list.appendChild(el("div", "group-label", q ? "No chats match" : "No conversations yet"));
         }
 
         function deleteChat(id) {
@@ -930,12 +1127,17 @@
         function showWelcome() {
             const w = el("div", "welcome");
             w.appendChild(el("div", "big-avatar", "R"));
-            w.appendChild(el("h2", null, "Hey, I'm Rex"));
-            w.appendChild(el("p", null, "Ask me anything."));
+            const h = new Date().getHours();
+            const hi = h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+            w.appendChild(el("h2", null, `${hi}, I'm Rex`));
+            w.appendChild(el("p", null, "What are we working on?"));
             const row = el("div", "suggestions");
             SUGGESTIONS.forEach(s => {
-                const b = el("button", null, s);
-                b.onclick = () => { const i = $("user-input"); i.value = s; autoGrow(i); i.focus(); };
+                const b = el("button", "sugg");
+                const tx = el("span", "sugg-text");
+                tx.append(el("b", null, s.title), el("small", null, s.sub));
+                b.append(el("span", "sugg-ico", s.icon), tx);
+                b.onclick = () => { const i = $("user-input"); i.value = s.prompt; autoGrow(i); i.focus(); };
                 row.appendChild(b);
             });
             w.appendChild(row);
