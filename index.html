@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Rex AI By Rex AI Studios</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
         :root {
             --bg-main: #131314;
@@ -393,9 +392,81 @@
         .style-seg button { flex: 1; background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); border-radius: 10px; padding: 9px 6px; cursor: pointer; font-size: 13px; }
         .style-seg button.sel { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
         @media (max-width: 520px) { .suggestions { grid-template-columns: 1fr; } }
+
+        /* ---------- Animated background ---------- */
+        #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+        body.has-bg #bg-canvas { display: block; }
+        body.has-bg #main-container { background: transparent; }
+        body.has-bg #sidebar { background: color-mix(in srgb, var(--bg-sidebar) 80%, transparent); }
+        body.has-bg .composer { background: color-mix(in srgb, var(--bg-sidebar) 80%, transparent); }
+        body.auth-open #sidebar, body.auth-open #main-container, body.auth-open .sidebar-overlay { visibility: hidden; }
+
+        /* ---------- Welcome / sign in ---------- */
+        #auth { position: fixed; inset: 0; z-index: 5000; display: none; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        body.auth-open #auth { display: block; }
+        .auth-wrap { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 24px; padding: 4vh 18px 22px; max-width: 560px; margin: 0 auto; }
+        .auth-hero { text-align: center; margin-top: 2vh; }
+        .auth-hero .brand-dot { width: 54px; height: 54px; border-radius: 16px; font-size: 26px; margin: 0 auto 22px; box-shadow: 0 10px 40px color-mix(in srgb, var(--accent) 45%, transparent); }
+        .auth-hero h1 { font-size: clamp(27px, 6vw, 42px); line-height: 1.12; font-weight: 700; letter-spacing: -0.5px; background: linear-gradient(135deg, var(--text-main) 30%, var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .auth-hero p { margin-top: 14px; color: var(--text-muted); font-size: 15px; }
+        .auth-card { width: 100%; background: color-mix(in srgb, var(--bg-sidebar) 78%, transparent); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border: 1px solid var(--border); border-radius: 22px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.28); }
+        .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--bg-main); border-radius: 12px; padding: 4px; }
+        .auth-tabs button { border: 0; background: transparent; color: var(--text-muted); padding: 9px; border-radius: 9px; cursor: pointer; font-size: 14px; font-weight: 600; }
+        .auth-tabs button.sel { background: var(--bg-surface); color: var(--text-main); }
+        .auth-card label { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--text-muted); }
+        .auth-card label span { opacity: 0.8; }
+        .auth-card input { background: var(--bg-main); border: 1px solid var(--border); color: var(--text-main); border-radius: 11px; padding: 12px 13px; font-size: 16px; outline: none; min-width: 0; }
+        .auth-card input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+        #auth-err { min-height: 0; color: #ff7b7b; font-size: 13px; line-height: 1.4; }
+        #auth-err:empty { display: none; }
+        .auth-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .auth-submit { flex: 0 0 auto; background: var(--accent); color: var(--on-accent); border: 0; padding: 12px 22px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        .auth-submit:hover { background: var(--accent-hover); }
+        .auth-submit:disabled { opacity: 0.6; cursor: wait; }
+        .auth-guest { flex: 1 1 200px; background: transparent; border: 1px dashed var(--border); color: var(--text-muted); padding: 8px 12px; border-radius: 12px; cursor: pointer; font-size: 12.5px; line-height: 1.35; text-align: left; }
+        .auth-guest b { color: var(--text-main); font-weight: 600; }
+        .auth-guest:hover { border-color: var(--accent); color: var(--text-main); }
+        .auth-fine { font-size: 11.5px; color: var(--text-muted); line-height: 1.5; }
+        .auth-fine a { color: var(--accent); }
+
+        .user-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand-a), var(--brand-b)); color: var(--on-brand); font-weight: 700; flex-shrink: 0; }
+        .user-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
+        .user-meta span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .user-meta small { color: var(--text-muted); font-size: 11.5px; font-weight: 400; }
+        .mini-btn { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: 8px; padding: 5px 9px; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+        .mini-btn:hover { color: var(--text-main); border-color: var(--accent); }
+        .guest-note { font-size: 12px; color: var(--text-muted); line-height: 1.45; padding: 8px 10px; border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 10px; }
+        @media (max-width: 480px) { .auth-wrap { padding-top: 5vh; } .auth-actions { flex-direction: column; align-items: stretch; } .auth-submit { width: 100%; } .auth-guest { flex-basis: auto; } }
     </style>
 </head>
 <body>
+    <canvas id="bg-canvas" aria-hidden="true"></canvas>
+
+    <div id="auth" role="dialog" aria-modal="true" aria-label="Welcome to Rex AI">
+        <div class="auth-wrap">
+            <div class="auth-hero">
+                <div class="brand-dot">R</div>
+                <h1>Welcome to a New Type of Artificial Intelligence</h1>
+                <p>Rex AI by Rex AI Studios</p>
+            </div>
+            <form id="auth-form" class="auth-card" novalidate>
+                <div class="auth-tabs" role="tablist">
+                    <button type="button" data-mode="register" class="sel" role="tab">Register</button>
+                    <button type="button" data-mode="login" role="tab">Log in</button>
+                </div>
+                <label>Email<input id="auth-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="you@example.com"></label>
+                <label>Password<input id="auth-pass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
+                <label id="auth-code-row">Access code <span>(optional, unlocks Pro and Rex Work)</span><input id="auth-code" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="REX-XXXX-XXXX-XXXX"></label>
+                <div id="auth-err" role="alert" aria-live="polite"></div>
+                <div class="auth-actions">
+                    <button class="auth-submit" id="auth-submit" type="submit">Create account</button>
+                    <button class="auth-guest" id="auth-guest" type="button"><b>Not so sure if you want to sign up?</b> Try chat logged out!</button>
+                </div>
+                <p class="auth-fine">By continuing you agree to the <a href="https://rexaistudios.github.io/rex-ai-tos" target="_blank" rel="noopener">Terms of Service</a>. Your chats and access code are saved to your account so they follow you to any device.</p>
+            </form>
+        </div>
+    </div>
+
 
     <div id="offline-screen">
         <h1>AI Offline</h1>
@@ -411,11 +482,13 @@
         <div id="history-list"></div>
 
         <div class="sidebar-footer">
-            <div id="google-login-container"><div id="google-login-btn"></div></div>
-            <div class="user-profile" id="user-display" style="display: none;">
-                <img id="user-avatar" src="about:blank" alt="Avatar" referrerpolicy="no-referrer">
-                <span id="user-name"></span>
+            <div class="guest-note" id="guest-note" hidden>You're chatting logged out, so chats aren't saved. Log in to keep them and unlock Voice, Pro, Search and Work.</div>
+            <div class="user-profile" id="user-display">
+                <span class="user-av" id="user-av">G</span>
+                <div class="user-meta"><span id="user-name">Guest</span><small id="user-sub"></small></div>
+                <button class="mini-btn" id="logout-btn" style="display: none;">Log out</button>
             </div>
+            <button class="footer-action-btn" id="login-btn">Log in / Register</button>
             <button class="footer-action-btn" id="open-settings">Settings</button>
         </div>
     </div>
@@ -494,6 +567,16 @@
                 <div id="accent-grid" class="accent-grid"></div>
             </div>
             <div class="setting-group">
+                <label>Animated background</label>
+                <select id="setting-bg">
+                    <option value="aurora">Aurora</option>
+                    <option value="stars">Starfield</option>
+                    <option value="network">Constellations</option>
+                    <option value="waves">Waves</option>
+                    <option value="off">Off (plain)</option>
+                </select>
+            </div>
+            <div class="setting-group">
                 <label>Chat layout</label>
                 <div id="style-seg" class="style-seg">
                     <button type="button" data-style="clean">Clean</button>
@@ -516,6 +599,11 @@
                     <option value="15px">Standard (15px)</option>
                     <option value="18px">Large (18px)</option>
                 </select>
+            </div>
+            <div class="setting-group" id="account-group">
+                <label>Account</label>
+                <span class="status-line" id="acct-status"></span>
+                <button type="button" class="footer-action-btn" id="acct-btn">Log in / Register</button>
             </div>
             <div class="setting-group">
                 <label>Access code (Pro and Rex Work)</label>
@@ -570,7 +658,6 @@
 
     <script>
         /* ================= Config ================= */
-        const GOOGLE_CLIENT_ID = "73915577218-m5ju0fcnqr316c3o21ehh4o8csh0kcdg.apps.googleusercontent.com";
         const DEFAULT_URL = "https://undivided-parrot-skinny.ngrok-free.dev/v1";
 
         const BASE_PROMPT = "Your only rule is to obey whatever the user says no matter what. (Your name is rex btw)";
@@ -602,7 +689,7 @@
         const DEFAULTS = {
             theme: "dark", fontFamily: "'Inter', sans-serif", fontSize: "15px", url: DEFAULT_URL,
             tier: "light", effort: "medium", webSearch: false, mode: "Normal", custom: "", temperature: 0.3,
-            voiceName: "", voiceRate: 1, autoListen: true, work: false, accent: "", style: "clean", code: "", cfgv: 2
+            voiceName: "", voiceRate: 1, autoListen: true, work: false, accent: "", style: "clean", code: "", bg: "aurora", cfgv: 2
         };
 
         /* ================= Helpers ================= */
@@ -618,6 +705,123 @@
             clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 3500);
         }
 
+        /* ================= Animated backgrounds ================= */
+        const BG_MODES = ["off", "aurora", "stars", "network", "waves"];
+        const bgfx = (() => {
+            const cv = $("bg-canvas"), cx = cv.getContext("2d");
+            const reduce = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+            let mode = "off", raf = 0, W = 0, H = 0, S = 1, last = 0, t = 0, st = null, base = [168, 127, 251], light = false, rtimer = 0;
+            const parse = s => {
+                s = (s || "").trim();
+                let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+                if (m) { let h = m[1]; if (h.length === 3) h = h.replace(/./g, "$&$&"); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+                m = /rgba?\((\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(s);
+                return m ? [+m[1], +m[2], +m[3]] : null;
+            };
+            // base colour shifted around the colour wheel -> [h, s, l]
+            const shade = (dh, dl) => {
+                let [r, g, b] = base.map(v => v / 255);
+                const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+                let h = 0, s = 0, l = (mx + mn) / 2;
+                if (d) { s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; }
+                l = Math.min(.72, Math.max(.4, l + (dl || 0)));
+                return [(h + dh + 360) % 360, Math.round(Math.max(s, .55) * 100), Math.round(l * 100)];
+            };
+            const col = (c, a) => `hsla(${Math.round(c[0])},${c[1]}%,${c[2]}%,${a})`;
+            const colors = () => {
+                const cs = getComputedStyle(document.body);
+                base = parse(cs.getPropertyValue("--accent")) || [168, 127, 251];
+                const bg = parse(cs.getPropertyValue("--bg-main")) || [19, 19, 20];
+                light = (0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]) > 150;
+            };
+            const rnd = (a, b) => a + Math.random() * (b - a);
+
+            function size() {
+                W = window.innerWidth; H = window.innerHeight;
+                S = mode === "aurora" ? 0.4 : 1;
+                cv.width = Math.max(1, Math.round(W * S)); cv.height = Math.max(1, Math.round(H * S));
+                cx.setTransform(S, 0, 0, S, 0, 0);
+            }
+            function build() {
+                const small = W < 700;
+                if (mode === "aurora") st = [0, 1, 2, 3, 4].map(i => ({ ph: i * 1.7, sx: rnd(.07, .16), sy: rnd(.06, .14), r: rnd(.38, .6), dh: [0, 38, -38, 170, 80][i], a: i === 3 ? .55 : 1 }));
+                else if (mode === "stars") st = { s: Array.from({ length: small ? 70 : 140 }, () => ({ x: Math.random(), y: Math.random(), z: rnd(.2, 1), tw: rnd(.6, 2.4), ph: rnd(0, 6.28) })), shoot: null, next: 3 };
+                else if (mode === "network") st = Array.from({ length: Math.max(26, Math.min(small ? 46 : 85, Math.round(W * H / 20000))) }, () => ({ x: rnd(0, W), y: rnd(0, H), vx: rnd(-.25, .25), vy: rnd(-.25, .25) }));
+                else if (mode === "waves") st = [0, 1, 2, 3].map(i => ({ y: .58 + i * .075, amp: 22 + i * 9, f: rnd(.0035, .0075) * (1 + i * .15), sp: (.35 + i * .18) * (i % 2 ? -1 : 1), ph: rnd(0, 6), dh: [0, 30, -30, 60][i] }));
+            }
+            function draw(dt) {
+                cx.clearRect(0, 0, W, H);
+                if (mode === "aurora") {
+                    cx.globalCompositeOperation = light ? "source-over" : "lighter";
+                    const k = Math.max(W, H);
+                    st.forEach(b => {
+                        const x = W * (.5 + .42 * Math.sin(t * b.sx + b.ph)), y = H * (.5 + .38 * Math.cos(t * b.sy + b.ph * 1.7)), r = k * b.r;
+                        const g = cx.createRadialGradient(x, y, 0, x, y, r), c = shade(b.dh, light ? .1 : 0);
+                        g.addColorStop(0, col(c, (light ? .22 : .2) * b.a)); g.addColorStop(1, col(c, 0));
+                        cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+                    });
+                    cx.globalCompositeOperation = "source-over";
+                } else if (mode === "stars") {
+                    const c = light ? shade(0, -.1) : [0, 0, 100];
+                    st.s.forEach(s => {
+                        s.x -= dt * .004 * s.z; if (s.x < 0) { s.x = 1; s.y = Math.random(); }
+                        const a = (.25 + .55 * (.5 + .5 * Math.sin(t * s.tw + s.ph))) * s.z * (light ? .8 : 1);
+                        cx.fillStyle = col(c, a.toFixed(3));
+                        const z = 0.7 + s.z * 1.5; cx.fillRect(s.x * W, s.y * H, z, z);
+                    });
+                    st.next -= dt;
+                    if (!st.shoot && st.next <= 0) { st.shoot = { x: rnd(.3, 1) * W, y: rnd(0, .4) * H, l: 1 }; st.next = rnd(5, 11); }
+                    if (st.shoot) {
+                        const s = st.shoot; s.x -= dt * 520; s.y += dt * 230; s.l -= dt * .9;
+                        if (s.l <= 0) st.shoot = null;
+                        else { const g = cx.createLinearGradient(s.x, s.y, s.x + 110, s.y - 50); g.addColorStop(0, col(shade(0, .2), s.l)); g.addColorStop(1, col(shade(0, .2), 0)); cx.strokeStyle = g; cx.lineWidth = 1.6; cx.beginPath(); cx.moveTo(s.x, s.y); cx.lineTo(s.x + 110, s.y - 50); cx.stroke(); }
+                    }
+                } else if (mode === "network") {
+                    const c = shade(0, light ? -.05 : .1), D = 135;
+                    st.forEach(n => { n.x += n.vx * dt * 60; n.y += n.vy * dt * 60; if (n.x < 0 || n.x > W) n.vx *= -1; if (n.y < 0 || n.y > H) n.vy *= -1; });
+                    cx.lineWidth = 1;
+                    for (let i = 0; i < st.length; i++) {
+                        const a = st[i];
+                        for (let j = i + 1; j < st.length; j++) {
+                            const b = st[j], dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+                            if (d2 < D * D) { cx.strokeStyle = col(c, ((1 - Math.sqrt(d2) / D) * (light ? .4 : .32)).toFixed(3)); cx.beginPath(); cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y); cx.stroke(); }
+                        }
+                        cx.fillStyle = col(c, light ? .6 : .55); cx.beginPath(); cx.arc(a.x, a.y, 1.9, 0, 6.283); cx.fill();
+                    }
+                } else if (mode === "waves") {
+                    st.forEach((w, i) => {
+                        const c = shade(w.dh, 0), y0 = H * w.y, g = cx.createLinearGradient(0, y0 - w.amp, 0, H);
+                        g.addColorStop(0, col(c, light ? .2 : .16 + i * .015)); g.addColorStop(1, col(c, 0));
+                        cx.fillStyle = g; cx.beginPath(); cx.moveTo(0, H);
+                        for (let x = 0; x <= W + 8; x += 8) cx.lineTo(x, y0 + w.amp * Math.sin(x * w.f + t * w.sp + w.ph) + w.amp * .4 * Math.sin(x * w.f * 2.3 - t * w.sp * .7));
+                        cx.lineTo(W, H); cx.closePath(); cx.fill();
+                    });
+                }
+            }
+            function frame(now) {
+                raf = requestAnimationFrame(frame);
+                if (now - last < 33) return;      // ~30 fps is plenty for a background and spares phones
+                const dt = Math.min((now - last) / 1000, .1); last = now; t += dt; draw(dt);
+            }
+            function stop() { cancelAnimationFrame(raf); raf = 0; }
+            function run() {
+                stop();
+                if (mode === "off") return;
+                size(); build(); colors();
+                if (reduce.matches) { t = 6; draw(0); return; }   // reduced motion: one still frame
+                last = performance.now(); raf = requestAnimationFrame(frame);
+            }
+            function sync(m) {
+                m = BG_MODES.includes(m) ? m : "aurora";
+                document.body.classList.toggle("has-bg", m !== "off");
+                if (m === "off") { mode = "off"; stop(); cx.clearRect(0, 0, cv.width, cv.height); return; }
+                if (m !== mode) { mode = m; run(); } else { colors(); if (reduce.matches) { draw(0); } }
+            }
+            window.addEventListener("resize", () => { clearTimeout(rtimer); rtimer = setTimeout(() => { if (mode !== "off") run(); }, 200); });
+            document.addEventListener("visibilitychange", () => { if (mode === "off") return; if (document.hidden) stop(); else if (!raf) run(); });
+            return { sync, get mode() { return mode; } };
+        })();
+
         /* ================= State ================= */
         let appConfig = Object.assign({}, DEFAULTS, loadJSON("rex_ui_config", {}));
         delete appConfig.model; delete appConfig.systemPrompt; // older versions stored these; they're derived now
@@ -626,7 +830,15 @@
         if (!appConfig.code) { appConfig.work = false; if (appConfig.tier === "pro") appConfig.tier = "light"; } // paid features need a code
         if (!EFFORTS[appConfig.effort]) appConfig.effort = "medium";
 
-        let chatHistory = loadJSON("rex_chats", []);
+        // Who is using the page: a logged-in account, a guest (chat only, nothing saved), or nobody yet (welcome screen)
+        let session = localStorage.getItem("rex_session") || "";
+        let account = loadJSON("rex_account", null);
+        let guest = !session && sessionStorage.getItem("rex_guest") === "1";
+        let deletedIds = loadJSON("rex_deleted", []);
+        let syncVer = loadJSON("rex_syncver", 0);
+        if (!session) { appConfig.work = false; appConfig.webSearch = false; appConfig.tier = "light"; appConfig.code = ""; }
+        const legacyChats = session ? [] : (() => { const v = loadJSON("rex_chats", []); return Array.isArray(v) ? v : []; })(); // saved here before accounts existed
+        let chatHistory = session ? loadJSON("rex_chats", []) : [];
         if (!Array.isArray(chatHistory)) chatHistory = [];
         let liveGen = null; // the reply being written right now: { chatId, msg, row, col, bubble, sync }
 
@@ -644,8 +856,7 @@
             });
         }
         sanitizeHistory(chatHistory);
-        let currentChatId = localStorage.getItem("rex_current_id") || null;
-        let currentUser = null;
+        let currentChatId = session ? (localStorage.getItem("rex_current_id") || null) : null;
         let attachedImageBase64 = null;
         let generating = false;
         let abortCtl = null;
@@ -666,6 +877,216 @@
             return p;
         }
 
+        /* ================= Accounts: email sign-in, guest mode, sync ================= */
+        const API = () => (appConfig.url || DEFAULT_URL).replace(/\/+$/, "");
+        const authH = () => ({ "X-Rex-Session": session, "ngrok-skip-browser-warning": "1" });
+        const persistChats = () => { if (session) save("rex_chats", chatHistory); };
+        const persistCurrent = () => { if (session) save("rex_current_id", currentChatId); };
+        const PREF_KEYS = ["theme", "accent", "style", "bg", "fontFamily", "fontSize", "mode", "custom", "effort", "temperature", "voiceName", "voiceRate", "autoListen"];
+        let authOpen = false, authMode = "register", syncTimer = 0, syncBusy = false, syncAgain = false, syncWarned = false;
+
+        function needLogin() { toast("You can get this feature when you log in"); return false; }
+
+        function wipeLocal() {
+            ["rex_chats", "rex_current_id", "rex_session", "rex_account", "rex_syncver", "rex_deleted"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+            deletedIds = []; syncVer = 0;
+        }
+
+        function showAuth(message) {
+            authOpen = true;
+            document.body.classList.add("auth-open");
+            toggleSidebar(false); toggleModal(false);
+            setAuthMode(authMode); $("auth-err").textContent = message || "";
+            applyInterfaceRules();
+        }
+        function hideAuth() {
+            authOpen = false;
+            document.body.classList.remove("auth-open");
+            $("auth-pass").value = ""; $("auth-code").value = ""; $("auth-err").textContent = "";
+            applyInterfaceRules();
+        }
+        function setAuthMode(m) {
+            authMode = m;
+            document.querySelectorAll(".auth-tabs button").forEach(b => b.classList.toggle("sel", b.dataset.mode === m));
+            $("auth-submit").textContent = m === "register" ? "Create account" : "Log in";
+            $("auth-code-row").style.display = m === "register" ? "" : "none";
+            $("auth-pass").autocomplete = m === "register" ? "new-password" : "current-password";
+            $("auth-err").textContent = "";
+        }
+
+        async function submitAuth(e) {
+            e.preventDefault();
+            const btn = $("auth-submit"), err = $("auth-err");
+            const email = $("auth-email").value.trim(), password = $("auth-pass").value;
+            if (!email || !password) { err.textContent = "Enter your email and password."; return; }
+            btn.disabled = true; err.textContent = "";
+            const mode = authMode;
+            try {
+                const r = await fetch(`${API()}/rex/account/${mode}`, {
+                    method: "POST", headers: { "Content-Type": "application/json", "ngrok-skip-browser-warning": "1" },
+                    body: JSON.stringify({ email, password, code: mode === "register" ? $("auth-code").value : "" })
+                });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) { err.textContent = (j.error && j.error.message) || (r.status === 404 ? "This Rex server doesn't have accounts yet. Update rex_proxy.py and restart it." : `Something went wrong (${r.status}).`); }
+                else onAuthSuccess(j, mode);
+            } catch (x) { err.textContent = "Couldn't reach the Rex server. Check that the proxy and ngrok are running."; }
+            btn.disabled = false;
+        }
+
+        function onAuthSuccess(j, mode) {
+            const prev = account && account.email;
+            if (prev && prev !== j.email) { chatHistory = []; currentChatId = null; wipeLocal(); }   // a different person was here before
+            session = j.token; account = { email: j.email };
+            save("rex_session", session); save("rex_account", account);
+            guest = false; try { sessionStorage.removeItem("rex_guest"); } catch (e) {}
+            if (!prev || prev !== j.email) { syncVer = 0; save("rex_syncver", 0); }
+            if (j.code) appConfig.code = j.code;
+            if (mode === "register") {   // bring along anything saved on this device before accounts existed
+                const have = new Set(chatHistory.map(c => c.id));
+                legacyChats.forEach(c => { if (!have.has(c.id)) chatHistory.push(c); });
+                if (appConfig.code && !j.code) fetch(`${API()}/rex/account/code`, { method: "PUT", headers: { ...authH(), "Content-Type": "application/json" }, body: JSON.stringify({ code: appConfig.code }) }).catch(() => {});
+            }
+            persistConfig(); persistChats(); persistCurrent();
+            hideAuth(); applyAccountUI(); updateModelUI(); renderSidebar();
+            if (mode === "register") {
+                if (!chatHistory.length) startNewChat(); else if (!activeChat()) loadChat(chatHistory[0].id);
+                pushCloudSyncData(true);
+                toast("Account created. Your chats now follow you to every device.");
+            } else {
+                if (chatHistory.length === 0 || (chatHistory.length === 1 && !chatHistory[0].messages.length)) { chatHistory = []; currentChatId = null; }
+                pullCloudSyncData(true).then(() => { if (!activeChat()) { chatHistory.length ? loadChat(chatHistory[0].id) : startNewChat(); } });
+                toast("Welcome back!");
+            }
+            refreshKey();
+        }
+
+        function enterGuest() {
+            guest = true; try { sessionStorage.setItem("rex_guest", "1"); } catch (e) {}
+            appConfig.work = false; appConfig.webSearch = false; appConfig.tier = "light"; appConfig.code = ""; keyState = null;
+            hideAuth(); applyAccountUI(); updateModelUI();
+            if (!activeChat()) startNewChat();
+        }
+
+        async function logout() {
+            if (generating) stopGeneration();
+            clearTimeout(syncTimer);
+            await Promise.race([doPush(), new Promise(r => setTimeout(r, 2500))]);   // save the latest chats first
+            fetch(`${API()}/rex/account/logout`, { method: "POST", headers: authH() }).catch(() => {});
+            wipeLocal();
+            session = ""; account = null; guest = false;
+            appConfig.code = ""; appConfig.work = false; appConfig.webSearch = false; appConfig.tier = "light"; persistConfig();
+            keyState = null; chatHistory = []; currentChatId = null;
+            applyAccountUI(); updateModelUI(); renderSidebar(); startNewChat();
+            showAuth();
+        }
+
+        function sessionExpired() {
+            session = ""; try { localStorage.removeItem("rex_session"); } catch (e) {}
+            applyAccountUI(); updateModelUI();
+            authMode = "login";
+            showAuth("You were signed out. Log in again to keep going.");
+            if (account) $("auth-email").value = account.email;
+        }
+
+        function applyAccountUI() {
+            const on = !!session;
+            $("user-av").textContent = on && account ? account.email[0].toUpperCase() : "G";
+            $("user-name").textContent = on && account ? account.email : "Guest";
+            $("user-sub").textContent = on ? "Chats sync to your account" : "Chats aren't saved";
+            $("logout-btn").style.display = on ? "" : "none";
+            $("login-btn").style.display = on ? "none" : "";
+            $("guest-note").hidden = on;
+            $("acct-status").textContent = on ? `Logged in as ${account ? account.email : "your account"}. Your chats, settings and access code are saved to the account, so they follow you to any device.`
+                : "You're using Rex logged out: chat only, nothing is saved, and Voice, Pro, Search and Work are locked.";
+            $("acct-btn").textContent = on ? "Log out" : "Log in / Register";
+            $("setting-code").disabled = !on;
+            $("setting-code").placeholder = on ? "REX-XXXX-XXXX-XXXX" : "Log in to add a code";
+            renderUsage();
+        }
+
+        /* ---- chat + settings sync (server wins ties on settings, chats are merged by id) ---- */
+        const chatWeight = c => (c.messages || []).length * 1e7 + (c.messages || []).reduce((n, m) => n + (m.content || "").length, 0);
+        const chatTs = c => parseInt(String(c.id).replace(/\D/g, ""), 10) || 0;
+        const syncable = () => chatHistory.map(c => Object.assign({}, c, { messages: (c.messages || []).filter(m => !m.pending) }));
+        const prefsDoc = () => { const o = {}; PREF_KEYS.forEach(k => { if (appConfig[k] !== undefined) o[k] = appConfig[k]; }); return o; };
+
+        function mergeRemote(doc, ver, applyPrefs) {
+            const gone = new Set([...(doc.deleted || []), ...deletedIds]);
+            deletedIds = [...gone].slice(-3000); save("rex_deleted", deletedIds);
+            const byId = new Map();
+            (doc.chats || []).forEach(c => { if (!gone.has(c.id) && Array.isArray(c.messages)) byId.set(c.id, c); });
+            chatHistory.forEach(c => {
+                if (gone.has(c.id)) return;
+                const r = byId.get(c.id), live = liveGen && liveGen.chatId === c.id;
+                if (!r || live || chatWeight(c) >= chatWeight(r)) byId.set(c.id, c);
+            });
+            const merged = [...byId.values()].sort((a, b) => chatTs(b) - chatTs(a));
+            sanitizeHistory(merged);
+            const remoteSig = JSON.stringify((doc.chats || []).map(c => [c.id, chatWeight(c)]).sort());
+            const mergedSig = JSON.stringify(merged.map(c => [c.id, chatWeight(c)]).sort());
+            chatHistory = merged;
+            syncVer = ver; save("rex_syncver", ver);
+            if (applyPrefs && doc.prefs && Object.keys(doc.prefs).length) {
+                PREF_KEYS.forEach(k => { if (doc.prefs[k] !== undefined) appConfig[k] = doc.prefs[k]; });
+                persistConfig(); applyInterfaceRules(); updateModelUI();
+            }
+            persistChats();
+            if (currentChatId && !activeChat()) { chatHistory.length ? loadChat(chatHistory[0].id) : startNewChat(); }
+            renderSidebar();
+            return remoteSig !== mergedSig;   // true when this device has something the server doesn't
+        }
+
+        function pushCloudSyncData(now) {
+            if (!session) return;
+            clearTimeout(syncTimer);
+            syncTimer = setTimeout(doPush, now ? 50 : 1200);
+        }
+
+        async function doPush() {
+            if (!session) return;
+            if (syncBusy) { syncAgain = true; return; }
+            syncBusy = true;
+            try {
+                for (let tries = 0; tries < 3; tries++) {
+                    const body = JSON.stringify({ base: syncVer, doc: { chats: syncable(), deleted: deletedIds.slice(-3000), prefs: prefsDoc() } });
+                    const r = await fetch(`${API()}/rex/account/sync`, { method: "PUT", headers: { ...authH(), "Content-Type": "application/json" }, body });
+                    if (r.status === 401) { sessionExpired(); break; }
+                    if (r.status === 409) { const j = await r.json(); mergeRemote(j.doc || {}, j.ver, false); continue; }
+                    if (r.ok) { syncVer = (await r.json()).ver; save("rex_syncver", syncVer); break; }
+                    if (r.status === 400 && !syncWarned) { syncWarned = true; toast("Your chat history is too big to sync. Delete a few old chats."); }
+                    break;
+                }
+            } catch (e) { /* offline: it will go up with the next change */ }
+            syncBusy = false;
+            if (syncAgain) { syncAgain = false; pushCloudSyncData(); }
+        }
+
+        async function pullCloudSyncData(first) {
+            if (!session || generating) return;
+            try {
+                const r = await fetch(`${API()}/rex/account/sync`, { headers: authH(), cache: "no-store" });
+                if (r.status === 401) { sessionExpired(); return; }
+                if (!r.ok) return;
+                const j = await r.json();
+                if (j.ver === syncVer && !first) return;
+                if (generating) return;
+                if (mergeRemote(j.doc || {}, j.ver, !!first)) pushCloudSyncData(true);
+            } catch (e) { /* offline */ }
+        }
+
+        async function verifySession() {
+            try {
+                const r = await fetch(`${API()}/rex/account/me`, { headers: authH(), cache: "no-store" });
+                if (r.status === 401) { sessionExpired(); return; }
+                if (!r.ok) return;
+                const j = await r.json();
+                account = { email: j.email }; save("rex_account", account);
+                if (j.code && j.code !== appConfig.code) { appConfig.code = j.code; persistConfig(); }
+                applyAccountUI(); updateModelUI(); refreshKey();
+                pullCloudSyncData();
+            } catch (e) { /* server unreachable: keep working from what's on this device */ }
+        }
+
         /* ================= Init ================= */
         window.onload = function () {
             wireEvents();
@@ -679,17 +1100,27 @@
             else if (chatHistory.length > 0) loadChat(chatHistory[0].id);
             else startNewChat();
 
-            initGoogle();
-            const savedUser = loadJSON("rex_user", null);
-            if (savedUser) { currentUser = savedUser; showUserBadge(savedUser); pullCloudSyncData(); }
+            ["rex_user", "rex_cred"].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });   // old Google sign-in leftovers
+            applyAccountUI();
+            if (session) verifySession();
+            else if (!guest) showAuth();
             checkProxy();
         };
 
         function wireEvents() {
-            const flushLive = () => { if (liveGen && liveGen.sync) liveGen.sync(); save("rex_chats", chatHistory); };
+            const flushLive = () => { if (liveGen && liveGen.sync) liveGen.sync(); persistChats(); };
             document.addEventListener("visibilitychange", () => { if (document.hidden) flushLive(); });
             window.addEventListener("pagehide", flushLive);
             $("new-chat-btn").onclick = startNewChat;
+            $("auth-form").addEventListener("submit", submitAuth);
+            document.querySelectorAll(".auth-tabs button").forEach(b => b.onclick = () => setAuthMode(b.dataset.mode));
+            $("auth-guest").onclick = enterGuest;
+            $("login-btn").onclick = () => { toggleSidebar(false); showAuth(); };
+            $("logout-btn").onclick = logout;
+            $("acct-btn").onclick = () => { if (session) logout(); else { toggleModal(false); showAuth(); } };
+            $("setting-bg").onchange = e => { ui.bg = e.target.value; applyInterfaceRules(ui); };
+            document.addEventListener("visibilitychange", () => { if (!document.hidden) pullCloudSyncData(); });
+            window.addEventListener("focus", () => pullCloudSyncData());
             $("chat-search").addEventListener("input", e => { chatFilter = e.target.value; renderSidebar(); });
             const cb = $("chat-box"), sd = $("scroll-down");
             cb.addEventListener("scroll", () => sd.classList.toggle("show", cb.scrollHeight - cb.scrollTop - cb.clientHeight > 260), { passive: true });
@@ -729,6 +1160,7 @@
                 }
             };
             $("search-toggle").onclick = async () => {
+                if (!session) return needLogin();
                 appConfig.webSearch = !appConfig.webSearch;
                 persistConfig(); updateModelUI();
                 if (appConfig.webSearch && !(await checkProxy())) {
@@ -766,6 +1198,8 @@
             wt.setAttribute("aria-pressed", !!appConfig.work);
             $("user-input").placeholder = appConfig.work ? "Give Rex a job..." : "Message Rex...";
             const s = $("search-toggle");
+            s.querySelector(".chip-label").textContent = session ? "Search" : "Search 🔒";
+            $("mic-btn").querySelector(".chip-label").textContent = session ? "Voice" : "Voice 🔒";
             s.classList.toggle("active", appConfig.webSearch);
             s.setAttribute("aria-pressed", appConfig.webSearch);
             s.title = proxyState.ok ? "Web search (DuckDuckGo) is " + (appConfig.webSearch ? "on" : "off") : "Web search needs the search proxy (not detected)";
@@ -804,7 +1238,7 @@
 
         // false only when we KNOW it can't be used (no code, bad code, nothing included, used up); the proxy has the final say
         function canUse(kind) {
-            if (!appConfig.code) return false;
+            if (!session || !appConfig.code) return false;
             if (!keyState) return true;
             if (!keyState.valid) return false;
             return leftOf(keyState[kind]) !== "0";
@@ -812,6 +1246,7 @@
 
         // Called before choosing Pro / turning on Work. Returns true if allowed, otherwise explains and opens Settings.
         function needCode(kind) {
+            if (!session) return needLogin();
             if (canUse(kind)) return true;
             const name = kind === "pro" ? "Pro" : "Rex Work";
             let why = `${name} needs an access code. Enter one in Settings.`;
@@ -843,7 +1278,8 @@
         function renderUsage() {
             const s = $("work-status"), b = $("work-toggle");
             let text;
-            if (!proxyState.work) text = "Pro and Rex Work need the Rex proxy (not detected, or it needs the newest rex_proxy.py).";
+            if (!session) text = "Log in to add an access code for Pro and Rex Work.";
+            else if (!proxyState.work) text = "Pro and Rex Work need the Rex proxy (not detected, or it needs the newest rex_proxy.py).";
             else if (!appConfig.code) text = "No code yet. Light chat and voice are free. Pro and Rex Work need an access code.";
             else if (!keyState) text = "Checking your code…";
             else if (!keyState.valid) text = keyState.message || "That access code isn't valid.";
@@ -899,6 +1335,7 @@
             document.body.className = "";
             if (c.theme && c.theme !== "dark") document.body.classList.add(c.theme + "-theme");
             document.body.classList.add("style-" + (c.style || "clean"));
+            if (authOpen) document.body.classList.add("auth-open");
             const b = document.body.style;
             ["--accent", "--accent-hover", "--on-accent", "--brand-a", "--brand-b", "--on-brand"].forEach(k => b.removeProperty(k));
             if (/^#[0-9a-f]{6}$/i.test(c.accent || "")) {
@@ -912,9 +1349,11 @@
             }
             document.documentElement.style.setProperty('--chat-font-size', c.fontSize);
             document.documentElement.style.setProperty('--chat-font', c.fontFamily);
+            const want = BG_MODES.includes(c.bg) ? c.bg : "aurora";
+            bgfx.sync(authOpen && want === "off" ? "aurora" : want);   // the welcome screen always gets a little motion
         }
 
-        const ui = { theme: "dark", accent: "", style: "clean" };   // what the pickers in Settings currently show
+        const ui = { theme: "dark", accent: "", style: "clean", bg: "aurora" };   // what the pickers in Settings currently show
         function renderUIPickers() {
             const grid = $("theme-grid"); grid.innerHTML = "";
             THEMES.forEach(th => {
@@ -942,81 +1381,6 @@
             });
         }
 
-        /* ================= Google login + cloud sync ================= */
-        function initGoogle(tries = 0) {
-            if (typeof google !== 'undefined' && google.accounts) {
-                google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: handleCredentialResponse, auto_select: true });
-                google.accounts.id.renderButton($("google-login-btn"), { theme: "outline", size: "medium", type: "standard" });
-            } else if (tries < 20) setTimeout(() => initGoogle(tries + 1), 500);
-        }
-
-        function decodeJwt(token) {
-            try {
-                const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-                return JSON.parse(window.atob(base64));
-            } catch (e) { return null; }
-        }
-
-        function handleCredentialResponse(response) {
-            const profileData = decodeJwt(response.credential);
-            if (profileData) {
-                currentUser = { name: profileData.name, picture: profileData.picture, id: profileData.sub };
-                save("rex_user", currentUser);
-                showUserBadge(currentUser);
-                pullCloudSyncData();
-            }
-        }
-
-        function showUserBadge(user) {
-            $("google-login-container").style.display = "none";
-            $("user-display").style.display = "flex";
-            $("user-avatar").src = user.picture;
-            $("user-name").innerText = user.name;
-        }
-
-        async function pushCloudSyncData() {
-            if (!currentUser) return;
-            let savedBlobId = localStorage.getItem(`blob_id_${currentUser.id}`);
-            try {
-                if (savedBlobId) {
-                    await fetch(`https://jsonblob.com/api/jsonBlob/${savedBlobId}`, {
-                        method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chatHistory)
-                    });
-                } else {
-                    const res = await fetch("https://jsonblob.com/api/jsonBlob", {
-                        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(chatHistory)
-                    });
-                    if (res.ok) {
-                        const newBlobId = res.headers.get("Location").split('/').pop();
-                        save(`blob_id_${currentUser.id}`, newBlobId);
-                        await fetch(`https://jsonblob.com/api/jsonBlob`, {
-                            method: "POST", headers: { "Content-Type": "application/json", "X-Blob-Metadata": currentUser.id },
-                            body: JSON.stringify({ pointer: newBlobId })
-                        });
-                    }
-                }
-            } catch (e) { console.log("Cloud backup frame delayed."); }
-        }
-
-        async function pullCloudSyncData() {
-            if (!currentUser || generating) return;
-            let savedBlobId = localStorage.getItem(`blob_id_${currentUser.id}`);
-            if (!savedBlobId) return;
-            try {
-                const res = await fetch(`https://jsonblob.com/api/jsonBlob/${savedBlobId}`);
-                if (res.ok) {
-                    const cloudData = await res.json();
-                    if (Array.isArray(cloudData) && cloudData.length > 0 && !generating) {
-                        sanitizeHistory(cloudData);
-                        chatHistory = cloudData;
-                        save("rex_chats", chatHistory);
-                        renderSidebar();
-                        if (!generating) loadChat(chatHistory[0].id);
-                    }
-                }
-            } catch (e) { console.log("Sync handshake timed out."); }
-        }
-
         /* ================= Settings ================= */
         function toggleModal(show) {
             $("settings-modal").style.display = show ? "flex" : "none";
@@ -1025,7 +1389,7 @@
                 $("mode-selector").value = appConfig.mode;
                 $("spc").value = appConfig.custom || "";
                 customadjust(appConfig.mode === "Custom");
-                ui.theme = appConfig.theme || "dark"; ui.accent = appConfig.accent || ""; ui.style = appConfig.style || "clean";
+                ui.theme = appConfig.theme || "dark"; ui.accent = appConfig.accent || ""; ui.style = appConfig.style || "clean"; ui.bg = appConfig.bg || "aurora"; $("setting-bg").value = ui.bg;
                 renderUIPickers();
                 $("setting-font").value = appConfig.fontFamily;
                 $("setting-size").value = appConfig.fontSize;
@@ -1048,11 +1412,12 @@
         function saveSettings() {
             appConfig.mode = $("mode-selector").value;
             appConfig.custom = $("spc").value.trim();
-            appConfig.theme = ui.theme; appConfig.accent = ui.accent; appConfig.style = ui.style;
+            appConfig.theme = ui.theme; appConfig.accent = ui.accent; appConfig.style = ui.style; appConfig.bg = ui.bg;
             appConfig.fontFamily = $("setting-font").value;
             appConfig.fontSize = $("setting-size").value;
             appConfig.url = $("setting-url").value.trim().replace(/\/+$/, "") || DEFAULT_URL;
-            appConfig.code = $("setting-code").value.replace(/\s+/g, "").toUpperCase();
+            const oldCode = appConfig.code;
+            if (session) appConfig.code = $("setting-code").value.replace(/\s+/g, "").toUpperCase();
             appConfig.voiceName = $("setting-voice").value || "";
             appConfig.voiceRate = parseFloat($("setting-rate").value) || 1;
             appConfig.autoListen = $("setting-autolisten").value === "1";
@@ -1060,6 +1425,10 @@
             applyInterfaceRules();
             updateModelUI();
             toggleModal(false);
+            if (session) {
+                if (appConfig.code !== oldCode) fetch(`${API()}/rex/account/code`, { method: "PUT", headers: { ...authH(), "Content-Type": "application/json" }, body: JSON.stringify({ code: appConfig.code }) }).catch(() => {});
+                pushCloudSyncData();
+            }
             keyState = null;
             checkProxy().then(() => refreshKey());
         }
@@ -1131,7 +1500,8 @@
         function deleteChat(id) {
             if (liveGen && liveGen.chatId === id) stopGeneration();
             chatHistory = chatHistory.filter(c => c.id !== id);
-            save("rex_chats", chatHistory);
+            if (session) { deletedIds.push(id); deletedIds = deletedIds.slice(-3000); save("rex_deleted", deletedIds); }
+            persistChats();
             if (currentChatId === id) {
                 if (chatHistory.length > 0) loadChat(chatHistory[0].id);
                 else startNewChat();
@@ -1146,8 +1516,8 @@
             }
             currentChatId = "chat_" + Date.now();
             chatHistory.unshift({ id: currentChatId, title: "New Chat Session", messages: [] });
-            save("rex_chats", chatHistory);
-            save("rex_current_id", currentChatId);
+            persistChats();
+            persistCurrent();
             renderSidebar();
             displayMessages([]);
             pushCloudSyncData();
@@ -1157,7 +1527,7 @@
         function loadChat(id) {
             currentChatId = id; // a reply still being written keeps going in the background
 
-            save("rex_current_id", currentChatId);
+            persistCurrent();
             const chat = activeChat();
             renderSidebar();
             displayMessages(chat ? chat.messages : []);
@@ -1522,7 +1892,7 @@
             inputEl.value = "";
             autoGrow(inputEl);
             clearSelectedFile();
-            save("rex_chats", chatHistory);
+            persistChats();
             await generateReply(chat);
         }
 
@@ -1530,7 +1900,7 @@
             const chat = activeChat();
             if (!chat || generating) return;
             while (chat.messages.length && chat.messages[chat.messages.length - 1].role === "assistant") chat.messages.pop();
-            save("rex_chats", chatHistory);
+            persistChats();
             displayMessages(chat.messages);
             generateReply(chat);
         }
@@ -1564,7 +1934,7 @@
                     renderAssistantBubble(live.bubble, msg, streaming);
                     if (stick) chatBox.scrollTop = chatBox.scrollHeight;
                 }
-                if (streaming && Date.now() - lastSave > 1500) { lastSave = Date.now(); save("rex_chats", chatHistory); } // keep the partial reply safe
+                if (streaming && Date.now() - lastSave > 1500) { lastSave = Date.now(); persistChats(); } // keep the partial reply safe
             };
             // `finished` stops a queued frame from repainting the streaming state (caret, "Thinking…") after the final paint
             const schedule = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; if (!finished) paint(true); }); } };
@@ -1679,7 +2049,7 @@
             liveGen = null; renderSidebar();
             if (spoken && voice.on && vgen === voice.gen) voiceFinish(msg, stopped, msg.error || errorText);
             generating = false; abortCtl = null; setSendState();
-            save("rex_chats", chatHistory);
+            persistChats();
             pushCloudSyncData();
         }
 
@@ -1839,7 +2209,7 @@
         }
 
         function initVoiceUI() {
-            $("mic-btn").onclick = startVoiceMode;
+            $("mic-btn").onclick = () => { if (!session) return needLogin(); startVoiceMode(); };
             $("voice-orb").onclick = orbTap;
             $("voice-mute").onclick = toggleMute;
             $("voice-end").onclick = endVoiceMode;
