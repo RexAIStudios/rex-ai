@@ -620,6 +620,12 @@
                     <option value="1">Keep listening</option>
                     <option value="0">Wait for me to tap the orb</option>
                 </select>
+                <label>Human touches (thinking sounds, pauses, casual talk)</label>
+                <select id="setting-human">
+                    <option value="1">On: talk like a real person</option>
+                    <option value="0">Off: plain answers</option>
+                </select>
+                <span class="status-line">For the most natural sound pick a voice with "Natural" or "Online" in its name (Microsoft Edge has the best ones).</span>
                 <button class="modal-btn cancel" id="test-voice" type="button">Test voice</button>
             </div>
             <div class="setting-group">
@@ -689,7 +695,7 @@
         const DEFAULTS = {
             theme: "dark", fontFamily: "'Inter', sans-serif", fontSize: "15px", url: DEFAULT_URL,
             tier: "light", effort: "medium", webSearch: false, mode: "Normal", custom: "", temperature: 0.3,
-            voiceName: "", voiceRate: 1, autoListen: true, work: false, accent: "", style: "clean", code: "", bg: "aurora", cfgv: 2
+            voiceName: "", voiceRate: 1, autoListen: true, humanVoice: true, work: false, accent: "", style: "clean", code: "", bg: "aurora", cfgv: 2
         };
 
         /* ================= Helpers ================= */
@@ -870,7 +876,7 @@
             if (appConfig.mode === "Custom") p += " and " + (appConfig.custom || "");
             else p += MODE_PROMPTS[appConfig.mode] || "";
             if (workOnly) return p; // Rex Work adds its own instructions on the proxy
-            p += "\n\n" + (voice.on ? EFFORTS.low.prompt + VOICE_PROMPT : EFFORTS[appConfig.effort].prompt);
+            p += "\n\n" + (voice.on ? EFFORTS.low.prompt + voicePrompt() : EFFORTS[appConfig.effort].prompt);
             if (appConfig.webSearch) {
                 p += "\n\nToday's date is " + new Date().toDateString() + ". You can search the web with your tools. Use them for anything recent or that you are unsure about, and mention which sources you used. Never make up a URL: only open links that appeared in your search results, and if a page fails to load, try another result or answer from the snippets.";
             }
@@ -882,7 +888,7 @@
         const authH = () => ({ "X-Rex-Session": session, "ngrok-skip-browser-warning": "1" });
         const persistChats = () => { if (session) save("rex_chats", chatHistory); };
         const persistCurrent = () => { if (session) save("rex_current_id", currentChatId); };
-        const PREF_KEYS = ["theme", "accent", "style", "bg", "fontFamily", "fontSize", "mode", "custom", "effort", "temperature", "voiceName", "voiceRate", "autoListen"];
+        const PREF_KEYS = ["theme", "accent", "style", "bg", "fontFamily", "fontSize", "mode", "custom", "effort", "temperature", "voiceName", "voiceRate", "autoListen", "humanVoice"];
         let authOpen = false, authMode = "register", syncTimer = 0, syncBusy = false, syncAgain = false, syncWarned = false;
 
         function needLogin() { toast("You can get this feature when you log in"); return false; }
@@ -1398,6 +1404,7 @@
                 $("setting-rate").value = appConfig.voiceRate || 1;
                 $("rate-label").textContent = fmtRate(appConfig.voiceRate || 1);
                 $("setting-autolisten").value = appConfig.autoListen ? "1" : "0";
+                $("setting-human").value = appConfig.humanVoice === false ? "0" : "1";
                 $("setting-code").value = appConfig.code || "";
                 renderUsage();
                 checkProxy().then(() => refreshKey());
@@ -1421,6 +1428,7 @@
             appConfig.voiceName = $("setting-voice").value || "";
             appConfig.voiceRate = parseFloat($("setting-rate").value) || 1;
             appConfig.autoListen = $("setting-autolisten").value === "1";
+            appConfig.humanVoice = $("setting-human").value !== "0";
             persistConfig();
             applyInterfaceRules();
             updateModelUI();
@@ -2056,7 +2064,9 @@
         /* ================= Voice (speech in / speech out, all in the browser) ================= */
         const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
         const HAS_TTS = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
-        const VOICE_PROMPT = " You are talking out loud in a voice conversation. Answer in short, natural spoken sentences (usually one to three). Don't use markdown, bullet points, tables or emojis, and only include code if the user explicitly asks for it.";
+        const VOICE_PLAIN = " You are talking out loud in a voice conversation. Answer in short, natural spoken sentences (usually one to three). Don't use markdown, bullet points, tables or emojis, and only include code if the user explicitly asks for it.";
+        const VOICE_HUMAN = " You are on a live voice call with the person, so talk like a real, relaxed human, not like a written answer. Keep turns short: usually one to three sentences, sometimes just a few words. React to what they said first (\"Oh nice\", \"Ah, yeah\", \"Hm, that's tricky\"), then answer. Use contractions and everyday words. When something needs thought, think out loud a little, like \"Hmm... let me think. Okay, so...\" or \"Uhh, I'm not totally sure, but I think...\". Sprinkle small spoken fillers naturally (hmm, uh, well, okay so, you know, I mean), but only now and then, never in every sentence and never in every reply. Use \"...\" for a short pause. It's fine to admit you're unsure, to correct yourself mid-sentence, or to ask a quick follow-up question to keep the conversation going. Never use markdown, lists, tables, emojis or stage directions, say numbers and symbols the way you'd speak them, and only include code if they explicitly ask for it (then say you've put it on the screen).";
+        const voicePrompt = () => appConfig.humanVoice === false ? VOICE_PLAIN : VOICE_HUMAN;
         const VOICE_LABELS = { idle: "Tap the orb to talk", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking · tap to interrupt" };
 
         function freshSp() { return { pos: 0, head: "", inCode: false, noted: false }; }
@@ -2098,13 +2108,38 @@
             return out;
         }
 
+        /* ---- making speech sound like a person: filler sounds, little pauses, a touch of variation ---- */
+        const FILLER_RE = /^(?:hm+|mm+|mhm|um+|uh+|er+|ah+|oh+)$/i;
+        const LEAD_FILLER_RE = /^(?:(?:hm+|mm+|um+|uh+|er+|ah+|oh+)\b[\s,.…-]*|(?:well|okay|ok|so|right|yeah)\b[,.…]+\s*)+/i;
+        const jit = (v, pct = 0.03) => v * (1 + (Math.random() * 2 - 1) * pct);
+        function humanize(text) {
+            const out = [];
+            text = text.replace(/\bh+m+\b/gi, "Hmmm").replace(/\bm+-?hm+\b/gi, "Mm hmm").replace(/\.{3}/g, "…");
+            // a piece keeps its closing "…" so we know to leave a longer pause after it
+            text.split(/(?<=[.!?])\s+|(?<=…)\s*/).map(s => s.trim()).filter(Boolean).forEach(raw => {
+                const trail = /…+$/.test(raw);
+                let piece = raw.replace(/…+$/, "").trim();
+                const m = /^(Hmmm|Mm hmm|um+|uh+|er+|ah+)[,.]?(?:\s+(.+))?$/i.exec(piece);
+                if (m) {
+                    out.push({ text: m[1], rateMul: 0.82, pitch: 0.93, pause: (trail && !m[2]) || !m[2] ? 330 : 140 });
+                    piece = (m[2] || "").trim();
+                    if (!piece) return;
+                }
+                if (!/[\p{L}\p{N}]/u.test(piece)) return;
+                const q = /\?["')\]]*$/.test(piece), ex = /!["')\]]*$/.test(piece);
+                out.push({ text: piece, rateMul: jit(ex ? 1.04 : 1), pitch: jit(q ? 1.06 : 1, 0.025), pause: trail ? 380 : Math.round(80 + Math.random() * 150) });
+            });
+            return out;
+        }
+
         /* Speaks one queued piece at a time (long texts are cut into sentences because Chrome stops long utterances). */
         const speaker = {
             queue: [], busy: false, utts: [], onIdle: null, token: 0,
             get active() { return this.busy || this.queue.length > 0; },
             say(text, opts) {
                 if (!HAS_TTS || !text) return;
-                splitLong(text).forEach(p => this.queue.push({ text: p, opts }));
+                if (opts && opts.human) humanize(text).forEach(it => splitLong(it.text).forEach(p => this.queue.push(Object.assign({}, it, { text: p, opts }))));
+                else splitLong(text).forEach(p => this.queue.push({ text: p, opts }));
                 this.next();
             },
             next() {
@@ -2112,20 +2147,25 @@
                 const item = this.queue.shift();
                 if (!item) return;
                 const o = item.opts || {};
-                const rate = o.rate || appConfig.voiceRate || 1;
+                const rate = (o.rate || appConfig.voiceRate || 1) * (item.rateMul || 1);
                 const u = new SpeechSynthesisUtterance(item.text);
                 const v = pickVoice(o.voiceName !== undefined ? o.voiceName : appConfig.voiceName);
                 if (v) { u.voice = v; u.lang = v.lang; } else u.lang = navigator.language || "en-US";
                 u.rate = rate;
+                if (item.pitch) u.pitch = Math.max(0.5, Math.min(1.5, item.pitch));
                 const my = this.token;
                 let done = false, timer = null;
                 const end = () => {
                     if (done) return; done = true; clearTimeout(timer);
                     this.utts = this.utts.filter(x => x !== u);
                     if (my !== this.token) return;
-                    this.busy = false;
-                    if (this.queue.length) this.next();
-                    else if (this.onIdle) this.onIdle();
+                    const go = () => {
+                        if (my !== this.token) return;
+                        this.busy = false;
+                        if (this.queue.length) this.next();
+                        else if (this.onIdle) this.onIdle();
+                    };
+                    if (item.pause && this.queue.length) setTimeout(go, item.pause); else go();   // a natural beat between phrases
                 };
                 u.onend = end; u.onerror = end;
                 timer = setTimeout(end, Math.max(5000, item.text.length * 120 / rate + 3000)); // in case the browser never reports the end
@@ -2218,7 +2258,7 @@
             rate.addEventListener("input", () => { $("rate-label").textContent = fmtRate(rate.value); });
             $("test-voice").onclick = () => {
                 speaker.stop(); speaker.onIdle = null; resetReadAloud();
-                speaker.say("Hey, I'm Rex. This is how I sound.", { voiceName: $("setting-voice").value, rate: parseFloat(rate.value) || 1 });
+                speaker.say($("setting-human").value !== "0" ? "Hey! Hmm... I'm Rex. Let me think... yeah, this is how I sound." : "Hey, I'm Rex. This is how I sound.", { voiceName: $("setting-voice").value, rate: parseFloat(rate.value) || 1, human: $("setting-human").value !== "0" });
             };
             if (!HAS_TTS) $("voice-settings").style.display = "none";
             else { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
@@ -2275,7 +2315,7 @@
 
         function endVoiceMode() {
             if (!voice.on) return;
-            voice.on = false; voice.gen++; voice.streaming = false;
+            voice.on = false; voice.gen++; voice.streaming = false; clearFillers();
             stopListening(); speaker.stop(); speaker.onIdle = null;
             keepAwake(false);
             $("voice-overlay").classList.remove("open");
@@ -2326,9 +2366,34 @@
             setVoiceState("listening");
         }
 
+        const FILLERS_THINK = ["Hmm…", "Hmmm, let me think…", "Uhh… okay, let me see…", "Mm, good question…", "Okay… hmm…", "Let me think about that…", "Hm, give me a second…", "Ooh, hmm…"];
+        const FILLERS_QUICK = ["Mm-hm…", "Oh, okay…", "Ah, right…", "Okay…", "Hmm, yeah…", "Ah, gotcha…"];
+        const HUMAN = () => appConfig.humanVoice !== false;
+        function clearFillers() { clearTimeout(voice.f1); clearTimeout(voice.f2); voice.f1 = voice.f2 = 0; }
+        function sayFiller(list) {
+            const pool = list.filter(x => x !== voice.lastFiller);
+            const f = pool[Math.floor(Math.random() * pool.length)];
+            voice.lastFiller = f; voice.fillerSaid = true;
+            speaker.say(f, { human: true });
+            if (voice.state !== "speaking") setVoiceState("thinking");
+        }
+        // after a spoken filler, drop a repeated "Hmm," or "Well," at the start of the real answer so it doesn't stutter
+        function dropLeadFiller(parts) {
+            if (!HUMAN() || !voice.fillerSaid || voice.firstSaid || !parts.length) return parts;
+            voice.firstSaid = true;
+            const rest = parts[0].replace(LEAD_FILLER_RE, "").trim();
+            if (rest) return [rest, ...parts.slice(1)];
+            return parts.slice(1);
+        }
         function voiceSend(text) {
             if (generating) { toast("Still answering the last message."); setVoiceState("idle"); return; }
             voice.silent = 0; voice.streaming = true; voice.hadError = false; voice.sp = freshSp();
+            clearFillers(); voice.fillerSaid = false; voice.firstSaid = false; voice.spoke = false;
+            if (HUMAN() && HAS_TTS) {
+                const thoughtful = text.length > 45 || /\?|^(how|why|what|when|where|who|can|could|should|would|explain|tell|help|is|are|do|does)\b/i.test(text.trim());
+                voice.f1 = setTimeout(() => { if (voice.on && voice.streaming && !voice.spoke && !speaker.active) sayFiller(thoughtful ? FILLERS_THINK : FILLERS_QUICK); }, 900);
+                voice.f2 = setTimeout(() => { if (voice.on && voice.streaming && !voice.spoke) { voice.fillerSaid = true; speaker.say("Mm… bear with me, still working on it…", { human: true }); } }, 9000);
+            }
             $("voice-you").textContent = text; $("voice-reply").textContent = "";
             setVoiceState("thinking");
             $("user-input").value = text;
@@ -2340,8 +2405,8 @@
             if (!ans.startsWith(voice.sp.head)) { speaker.stop(); voice.sp = freshSp(); } // the "answer" turned out to be reasoning: start over
             if (ans) $("voice-reply").textContent = displayText(ans);
             else if (voice.state !== "speaking") setVoiceState("thinking", msg.tools.some(t => t.state === "running") ? "Searching the web…" : "Thinking…");
-            const parts = extractSpeech(ans, false, voice.sp);
-            if (parts.length) { parts.forEach(p => speaker.say(p)); setVoiceState("speaking"); }
+            let parts = extractSpeech(ans, false, voice.sp);
+            if (parts.length) { voice.spoke = true; clearFillers(); parts = dropLeadFiller(parts); parts.forEach(p => speaker.say(p, { human: HUMAN() })); setVoiceState("speaking"); }
         }
 
         function voiceFinish(msg, stopped, err) {
@@ -2349,13 +2414,15 @@
             if (stopped) return;
             const ans = msg.content || "";
             if (!ans.startsWith(voice.sp.head)) { speaker.stop(); voice.sp = freshSp(); }
-            const parts = extractSpeech(ans, true, voice.sp);
+            clearFillers();
+            let parts = extractSpeech(ans, true, voice.sp);
+            if (parts.length) { voice.spoke = true; parts = dropLeadFiller(parts); }
             if (!ans && err) {
                 voice.hadError = true;
                 $("voice-reply").textContent = err;
                 parts.push("Sorry, I couldn't get an answer right now.");
             } else if (ans) $("voice-reply").textContent = displayText(ans);
-            if (parts.length) { parts.forEach(p => speaker.say(p)); setVoiceState("speaking"); }
+            if (parts.length) { parts.forEach(p => speaker.say(p, { human: HUMAN() })); setVoiceState("speaking"); }
             if (!speaker.active) afterReply();
         }
 
@@ -2378,7 +2445,7 @@
         }
 
         function interrupt() {
-            voice.gen++; voice.streaming = false;
+            voice.gen++; voice.streaming = false; clearFillers();
             speaker.stop();
             if (generating) stopGeneration();
         }
