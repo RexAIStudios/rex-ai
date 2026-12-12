@@ -620,6 +620,12 @@
                 <div id="server-voice-row">
                     <label>Rex voice</label>
                     <select id="setting-servervoice"></select>
+                    <label>Blend in a second voice</label>
+                    <select id="setting-voice2"></select>
+                    <label>Blend amount <span id="mix-label">0%</span></label>
+                    <input type="range" id="setting-mix" min="0" max="100" step="5" value="0">
+                    <label>Pitch <span id="pitch-label">1.00×</span></label>
+                    <input type="range" id="setting-pitch" min="0.8" max="1.25" step="0.01" value="1">
                 </div>
                 <div id="browser-voice-row">
                     <label>Browser voice (read aloud and voice chat)</label>
@@ -701,7 +707,7 @@
         const DEFAULTS = {
             theme: "dark", fontFamily: "'Inter', sans-serif", fontSize: "15px", url: DEFAULT_URL,
             tier: "light", effort: "medium", webSearch: false, mode: "Normal", custom: "", temperature: 0.3,
-            voiceName: "", voiceRate: 1, autoListen: true, voiceEngine: "auto", serverVoice: "af_heart", work: false, accent: "", style: "clean", code: "", bg: "aurora", cfgv: 2
+            voiceName: "", voiceRate: 1, autoListen: true, voiceEngine: "auto", serverVoice: "af_heart", voice2: "", voiceMix: 0, voicePitch: 1, work: false, accent: "", style: "clean", code: "", bg: "aurora", cfgv: 2
         };
 
         /* ================= Helpers ================= */
@@ -894,7 +900,7 @@
         const authH = () => ({ "X-Rex-Session": session, "ngrok-skip-browser-warning": "1" });
         const persistChats = () => { if (session) save("rex_chats", chatHistory); };
         const persistCurrent = () => { if (session) save("rex_current_id", currentChatId); };
-        const PREF_KEYS = ["theme", "accent", "style", "bg", "fontFamily", "fontSize", "mode", "custom", "effort", "temperature", "voiceName", "voiceRate", "autoListen", "voiceEngine", "serverVoice"];
+        const PREF_KEYS = ["theme", "accent", "style", "bg", "fontFamily", "fontSize", "mode", "custom", "effort", "temperature", "voiceName", "voiceRate", "autoListen", "voiceEngine", "serverVoice", "voice2", "voiceMix", "voicePitch"];
         let authOpen = false, authMode = "register", syncTimer = 0, syncBusy = false, syncAgain = false, syncWarned = false;
 
         function needLogin() { toast("You can get this feature when you log in"); return false; }
@@ -1438,6 +1444,9 @@
             appConfig.autoListen = $("setting-autolisten").value === "1";
             appConfig.voiceEngine = $("setting-engine").value === "browser" ? "browser" : "auto";
             if ($("setting-servervoice").value) appConfig.serverVoice = $("setting-servervoice").value;
+            appConfig.voice2 = $("setting-voice2").value || "";
+            appConfig.voiceMix = (parseInt($("setting-mix").value, 10) || 0) / 100;
+            appConfig.voicePitch = parseFloat($("setting-pitch").value) || 1;
             persistConfig();
             applyInterfaceRules();
             updateModelUI();
@@ -2123,13 +2132,19 @@
         function unlockAudio() { try { ttsAudio.src = SILENT_WAV; const pr = ttsAudio.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }   // phones only allow sound after a tap
         const VOICE_NAMES = { af: "US female", am: "US male", bf: "UK female", bm: "UK male" };
         const niceVoice = v => `${v.slice(3, 4).toUpperCase()}${v.slice(4)} · ${VOICE_NAMES[v.slice(0, 2)] || ""}`.trim();
-        async function fetchClip(text, speed, voiceId, signal) {
+        async function fetchClip(text, speed, voiceId, signal, fx) {
+            fx = fx || {};
             const r = await fetch(`${API()}/audio/speech`, {
                 method: "POST", headers: { ...authH(), "Content-Type": "application/json" }, signal,
-                body: JSON.stringify({ input: text, voice: voiceId, speed, response_format: "wav" })
+                body: JSON.stringify({ input: text, voice: voiceId, speed, response_format: "wav", voice2: fx.voice2 || "", mix: fx.mix || 0, pitch: fx.pitch || 1 })
             });
             if (!r.ok) throw new Error("voice " + r.status);
             return URL.createObjectURL(await r.blob());
+        }
+        function voiceFx(o) {
+            o = o || {};
+            const has = k => Object.prototype.hasOwnProperty.call(o, k);
+            return { voice2: has("voice2") ? o.voice2 : appConfig.voice2, mix: has("mix") ? o.mix : appConfig.voiceMix, pitch: has("pitch") ? o.pitch : appConfig.voicePitch };
         }
         function renderVoiceEngine() {
             const t = proxyState.tts, st = $("engine-status"), sel = $("setting-servervoice");
@@ -2144,6 +2159,16 @@
             const ready = !!(t && t.status === "ready");
             if (ready && !sel.options.length) {
                 t.voices.forEach(v => sel.appendChild(new Option(niceVoice(v), v)));
+                const s2 = $("setting-voice2");
+                s2.appendChild(new Option("None", ""));
+                t.voices.forEach(v => s2.appendChild(new Option(niceVoice(v), v)));
+            }
+            if (ready) {
+                $("setting-voice2").value = t.voices.includes(appConfig.voice2) ? appConfig.voice2 : "";
+                $("setting-mix").value = Math.round((appConfig.voiceMix || 0) * 100);
+                $("mix-label").textContent = $("setting-mix").value + "%";
+                $("setting-pitch").value = appConfig.voicePitch || 1;
+                $("pitch-label").textContent = (+$("setting-pitch").value).toFixed(2) + "×";
             }
             if (ready) sel.value = (appConfig.serverVoice && t.voices.includes(appConfig.serverVoice)) ? appConfig.serverVoice : (t.default || t.voices[0]);
             $("server-voice-row").style.display = ready && mode === "auto" ? "" : "none";
@@ -2165,7 +2190,7 @@
                 const speed = Math.max(0.6, Math.min(1.6, o.rate || appConfig.voiceRate || 1));
                 if (!this.ctrl) this.ctrl = new AbortController();
                 const my = this.token, signal = this.ctrl.signal;
-                item.clip = fetchClip(item.text, speed, o.serverVoice || appConfig.serverVoice || "af_heart", signal)
+                item.clip = fetchClip(item.text, speed, o.serverVoice || appConfig.serverVoice || "af_heart", signal, voiceFx(o))
                     .then(url => { if (my !== this.token) { URL.revokeObjectURL(url); return null; } return url; })
                     .catch(() => {
                         if (my === this.token) {
@@ -2309,10 +2334,12 @@
             const rate = $("setting-rate");
             rate.addEventListener("input", () => { $("rate-label").textContent = fmtRate(rate.value); });
             $("setting-engine").onchange = renderVoiceEngine;
+            $("setting-mix").addEventListener("input", () => { $("mix-label").textContent = $("setting-mix").value + "%"; });
+            $("setting-pitch").addEventListener("input", () => { $("pitch-label").textContent = (+$("setting-pitch").value).toFixed(2) + "×"; });
             $("test-voice").onclick = () => {
                 unlockAudio();
                 speaker.stop(); speaker.onIdle = null; resetReadAloud();
-                speaker.say("Hey, I'm Rex. This is how I sound.", { voiceName: $("setting-voice").value, serverVoice: $("setting-servervoice").value || undefined, rate: parseFloat(rate.value) || 1 });
+                speaker.say("Hey, I'm Rex. This is how I sound.", { voiceName: $("setting-voice").value, serverVoice: $("setting-servervoice").value || undefined, voice2: $("setting-voice2").value, mix: (parseInt($("setting-mix").value, 10) || 0) / 100, pitch: parseFloat($("setting-pitch").value) || 1, rate: parseFloat(rate.value) || 1 });
             };
             if (!HAS_TTS) $("voice-settings").style.display = "none";
             else { fillVoices(); speechSynthesis.onvoiceschanged = fillVoices; }
